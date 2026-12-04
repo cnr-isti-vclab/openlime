@@ -154,14 +154,14 @@ test('channels source key changes when a channel uri or revision changes', () =>
 	});
 });
 
-function rilsrAsset(overrides = {}) {
+function scAsset(overrides = {}) {
 	return {
 		format: 'openlime-asset',
 		formatVersion: '1.0.0',
-		id: 'urn:example:rilsr',
+		id: 'urn:example:sc',
 		sources: {
-			rilsr: {
-				id: 'urn:example:source:rilsr',
+			sc: {
+				id: 'urn:example:source:sc',
 				uri: 'info.json',
 				layout: { type: 'deepzoom' },
 				bounds: { width: 128, height: 128 }
@@ -173,11 +173,11 @@ function rilsrAsset(overrides = {}) {
 				type: 'group',
 				activation: { mode: 'stack' },
 				children: ['base'],
-				spatial: { space: { id: 'urn:example:frame:rilsr:root', type: 'cartesian2d' } }
+				spatial: { space: { id: 'urn:example:frame:sc:root', type: 'cartesian2d' } }
 			},
 			base: {
 				type: 'layer',
-				renderer: { type: 'openlime:rilsr', source: 'rilsr' },
+				renderer: { type: 'openlime:sc', source: 'sc' },
 				renderings: [
 					{ id: 'relight', mode: 'light' },
 					{ id: 'edges', mode: 'edge' }
@@ -189,26 +189,26 @@ function rilsrAsset(overrides = {}) {
 	};
 }
 
-test('RILSR adapter projects url, layout, and light presets', () => {
-	const document = rilsrAsset();
+test('SC adapter projects url, layout, and light presets', () => {
+	const document = scAsset();
 	const session = SceneSession.open(scene([
 		{ id: 'only', asset: document.id, document, transform: { type: 'identity' } }
 	]));
 	const { target, created, projection } = project(session, {
 		resolveUrl(source) { return 'https://cdn.example/' + source.uri; }
 	});
-	assert.equal(target.layers['only/base'].type, 'rilsr');
+	assert.equal(target.layers['only/base'].type, 'sc');
 	assert.equal(target.layers['only/base'].url, 'https://cdn.example/info.json');
 	assert.equal(target.layers['only/base'].layout, 'deepzoom');
 	assert.equal(created[0].normals, undefined);
-	assert.equal(projection.sourceRecord('only/base').type, 'openlime:rilsr');
+	assert.equal(projection.sourceRecord('only/base').type, 'openlime:sc');
 
 	session.setLayerRendering('only', 'base', 'edges');
 	assert.equal(target.layers['only/base'].mode, 'edge');
 });
 
-test('RILSR rejects modes the adapter does not offer', () => {
-	const document = rilsrAsset();
+test('SC rejects modes the adapter does not offer', () => {
+	const document = scAsset();
 	document.nodes.base.renderings.push({ id: 'bogus', mode: 'relief' });
 	document.nodes.base.defaultRendering = 'bogus';
 	const session = SceneSession.open(scene([
@@ -221,8 +221,8 @@ test('RILSR rejects modes the adapter does not offer', () => {
 	);
 });
 
-test('two RILSR instances share one source record', () => {
-	const document = rilsrAsset();
+test('two SC instances share one source record', () => {
+	const document = scAsset();
 	const session = SceneSession.open(scene([
 		{ id: 'left', asset: document.id, document, transform: { type: 'identity' } },
 		{ id: 'right', asset: document.id, document, transform: { type: 'similarity2d', translation: [200, 0] } }

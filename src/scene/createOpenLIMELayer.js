@@ -5,7 +5,7 @@ import { ControllerLens } from '../ControllerLens.js';
 import { ControllerFocusContext } from '../ControllerFocusContext.js';
 import '../LayerImage.js';
 import '../LayerRTI.js';
-import '../LayerRILSR.js';
+import '../LayerSC.js';
 import '../LayerNeuralRTI.js';
 
 /** Asset controller ids and the classes that implement them. */

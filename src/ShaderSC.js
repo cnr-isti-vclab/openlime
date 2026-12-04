@@ -2,13 +2,13 @@ import { Shader } from './Shader.js'
 import { Util } from './Util.js'
 
 /**
- * @typedef {Object} ShaderRILSR~Basis
- * Configuration data for RILSR dictionary atoms.
+ * @typedef {Object} ShaderSC~Basis
+ * Configuration data for SC dictionary atoms.
  */
 
 /**
- * @typedef {Object} ShaderRILSR~Options
- * Configuration options for the RILSR shader.
+ * @typedef {Object} ShaderSC~Options
+ * Configuration options for the SC shader.
  * @property {string} [mode='light'] - Initial rendering mode. Use `'edge'` for
  * the photometric edge map or `'dictionary-response-transfer'` for the
  * response-transfer relighting.
@@ -30,13 +30,12 @@ import { Util } from './Util.js'
  * response-coherence bound.
  * @property {number} [dictionaryFamilyCount=12] - Number of runtime dictionary
  * families used by the dominant-family diagnostic mode.
- * @property {string} [type='rilsr'] - Representation type.
+ * @property {string} [type='sc'] - Representation type.
  */
 
 /**
- * ShaderRILSR implements GPU rendering for Relightable Images via Learned Sparse
- * Representations (RILSR). It works with {@link LayerRILSR} to relight images
- * interactively in WebGL.
+ * ShaderSC implements GPU rendering for SC (sparse coding). It works with
+ * {@link LayerSC} to relight images interactively in WebGL.
  * 
  * The representation stores sparse per-pixel codes and a globally learned
  * dictionary. Because reconstruction and directional interpolation are linear,
@@ -48,16 +47,16 @@ import { Util } from './Util.js'
  * 
  * @extends Shader
  */
-class ShaderRILSR extends Shader {
+class ShaderSC extends Shader {
 	/**
- 	 * Creates a new RILSR shader.
- 	 * @param {ShaderRILSR~Options} [options] - Configuration options
+ 	 * Creates a new SC shader.
+ 	 * @param {ShaderSC~Options} [options] - Configuration options
 	 * 
 	 * @example
 	 * ```javascript
- 	 * // Create a RILSR shader
- 	 * const shader = new ShaderRILSR({
- 	 *     type: 'rilsr',
+ 	 * // Create a SC shader
+ 	 * const shader = new ShaderSC({
+ 	 *     type: 'sc',
 	 *     colorspace: 'rgb',
 	 *     mode: 'light'
 	 * });
@@ -221,8 +220,8 @@ class ShaderRILSR extends Shader {
 	}	
 
 	/**
-	 * Initializes shader with RILSR configuration.
-	 * @param {Object} config - RILSR configuration data
+	 * Initializes shader with SC configuration.
+	 * @param {Object} config - SC configuration data
 	 */
 	init(config) {
 		this.config = config;
@@ -396,7 +395,7 @@ vec3 ` + param_name + ` = vec3(index.r, index.g, index.b) * scale;
 		const sparsityBase = this.config.input_params.sparsity_base;
 		const channels = ['r', 'g', 'b'].slice(0, sparsityBase);
 		if (channels.length !== sparsityBase)
-			throw new Error(`Unsupported RILSR sparsity_base: ${sparsityBase}. Expected at most 3.`);
+			throw new Error(`Unsupported SC sparsity_base: ${sparsityBase}. Expected at most 3.`);
 
 		const supportEntries = [];
 		for (let group = 0; group < groupCount; ++group) {
@@ -695,7 +694,7 @@ vec3 dominant_dictionary_family() {
 	 * command: unified peak enhancement, max-absolute normalization, retained
 	 * atom mean, recentering, and residual-energy preservation.
 	 *
-	 * The transformed atlas is generated and cached by {@link LayerRILSR} when
+	 * The transformed atlas is generated and cached by {@link LayerSC} when
 	 * sharpness changes. This shader only performs the final bilinear lookup and
 	 * applies directional gain to the cached residual.
 	 *
@@ -760,10 +759,10 @@ vec3 dictionary_response_transfer_value(uint atom_index, vec2 light_dir_uv) {
 	}
 
 
-	// RILSR relighting shader part
+	// SC relighting shader part
 	sparse_coding_relight_str() {
 		let str = `
-	// Relightable Images via Learned Sparse Representations shader code
+	// SC (sparse coding) shader code
 
 	// Get Light Direction uv in [0..1]
 	vec2 light_dir_uv = uv_from_light_direction(light);
@@ -966,7 +965,7 @@ vec4 data() {
 				str += this.get_debug_str();
 				break;			
 			default:
-				throw Error("Unknown RILSR mode: " + this.mode);
+				throw Error("Unknown SC mode: " + this.mode);
 		} 
 		
 		str += 	`
@@ -1006,4 +1005,4 @@ vec4 data() {
 		
 }
 
-export { ShaderRILSR }
+export { ShaderSC }

@@ -100,9 +100,9 @@ const rti = [
 	'./src/ShaderNeural.js'
 ];
 
-const rilsr = [
-	'./src/LayerRILSR.js',
-	'./src/ShaderRILSR.js'
+const sc = [
+	'./src/LayerSC.js',
+	'./src/ShaderSC.js'
 ];
 
 
@@ -129,7 +129,7 @@ const loader = [
 	'./src/scene/createOpenLIMELayer.js'
 ];
 
-const allModules = [...core, ...extra, ...ui, ...rti, ...brdf, ...rilsr, ...lens, ...annotation, ...loader];
+const allModules = [...core, ...extra, ...ui, ...rti, ...brdf, ...sc, ...lens, ...annotation, ...loader];
 
 module.exports = [
 	{

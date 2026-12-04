@@ -1,7 +1,7 @@
 import { Layer } from './Layer.js'
 import { Raster } from './Raster.js'
 import { Raster16Bit } from './Raster16Bit.js'
-import { ShaderRILSR } from './ShaderRILSR.js'
+import { ShaderSC } from './ShaderSC.js'
 import { Transform } from './Transform.js'
 import { Util } from './Util.js'
 import { addSignals } from './Signals.js'
@@ -9,8 +9,8 @@ import { addSignals } from './Signals.js'
 import { Png16Loader } from './Png16Loader.js'
 
 /**
- * @typedef {Object} LayerRILSR~Options
- * @property {string} url - URL to the RILSR info.json file (required)
+ * @typedef {Object} LayerSC~Options
+ * @property {string} url - URL to the SC info.json file (required)
  * @property {string} layout - Layout type: 'image', 'deepzoom', 'google', 'iiif', 'zoomify', 'tarzoom', 'itarzoom'
  * @property {boolean} [normals=false] - Whether to load normal maps
  * @property {string} [server] - IIP server URL (for IIP layout)
@@ -35,9 +35,9 @@ import { Png16Loader } from './Png16Loader.js'
  */
 
 /**
- * LayerRILSR renders Relightable Images via Learned Sparse Representations (RILSR).
+ * LayerSC renders SC (sparse coding).
  * 
- * RILSR decomposes the reflectance field into per-pixel sparse codes and a
+ * SC decomposes the reflectance field into per-pixel sparse codes and a
  * globally learned dictionary. Dictionary atoms are pre-interpolated into a
  * two-dimensional texture atlas, so arbitrary relighting is a sparse linear
  * combination of fast bilinear texture fetches.
@@ -45,7 +45,7 @@ import { Png16Loader } from './Png16Loader.js'
  * (JSON, JPEG, and PNG), enabling direct transmission and rendering in WebGL.
  * 
  * Data format:
- * - info.json: Contains RILSR parameters and configuration
+ * - info.json: Contains SC parameters and configuration
  * - dictionary_atlas.png: 16 bit RGBA texture atlas of dictionary elements
  * - avg.jpg or avg.dzi: Average image plane
  * - sparse_index_XX.png or sparse_index_XX.dzi: Index planes mapping pixels to dictionary elements
@@ -56,25 +56,25 @@ import { Png16Loader } from './Png16Loader.js'
  * 
  * @example
  * ```javascript
- * // Create a RILSR layer with deepzoom layout
- * const rilsrLayer = new OpenLIME.Layer({
- *   type: 'rilsr',
+ * // Create a SC layer with deepzoom layout
+ * const scLayer = new OpenLIME.Layer({
+ *   type: 'sc',
  *   url: 'path/to/info.json',
  *   layout: 'deepzoom',
  *   normals: true
  * });
  * 
  * // Add to viewer
- * viewer.addLayer('rilsr', rilsrLayer);
+ * viewer.addLayer('sc', scLayer);
  * 
  * // Change light direction with animation
- * rilsrLayer.setLight([0.5, 0.5], 1000);
+ * scLayer.setLight([0.5, 0.5], 1000);
  * ```
  */
-class LayerRILSR extends Layer {
+class LayerSC extends Layer {
 	/**
- 	 * Creates a new LayerRILSR instance.
- 	 * @param {LayerRILSR~Options} options - Configuration options
+ 	 * Creates a new LayerSC instance.
+ 	 * @param {LayerSC~Options} options - Configuration options
 	 * @throws {Error} If rasters options is not empty
 	 */
 	constructor(options) {
@@ -98,7 +98,7 @@ class LayerRILSR extends Layer {
 		this._dictionaryFamilyData = null;
 		this._dictionaryFamilyCount = this.dictionaryFamilyCount ?? 12;
 
-		this.shaders['rilsr'] = new ShaderRILSR({
+		this.shaders['sc'] = new ShaderSC({
 			debug: false,
 			edgeDictionaryCutoff: this.edgeDictionaryCutoff ?? 0.2,
 			coherenceLow: this.coherenceLow ?? 0.0,
@@ -109,7 +109,7 @@ class LayerRILSR extends Layer {
 			atlasIntensityPowerAlpha: this.atlasIntensityPowerAlpha ?? 1.0,
 			atlasIntensityPowerPreserveEnergy: this.atlasIntensityPowerPreserveEnergy ?? true
 		});
-		this.setShader('rilsr');
+		this.setShader('sc');
 		this.shader.addEvent('update', () => this._queueResponseTransferAtlasUpdate());
 
 		this.addControl('light', [0, 0]);
@@ -156,7 +156,7 @@ class LayerRILSR extends Layer {
 	}
 
 	/**
-	 * Sets the directional contrast gain for this RILSR rendering layer.
+	 * Sets the directional contrast gain for this SC rendering layer.
 	 * @param {number} value Non-negative directional gain.
 	 */
 	setResponseDirectionalGain(value) {
@@ -228,7 +228,7 @@ class LayerRILSR extends Layer {
 
 	/**
 	 * Loads the precomputed D^T D / L dictionary Gram matrix as float32.
-	 * @param {Object} config Parsed RILSR configuration.
+	 * @param {Object} config Parsed SC configuration.
 	 * @param {string} infoUrl URL of info.json.
 	 * @returns {Promise<Float32Array|null>}
 	 * @private
@@ -250,7 +250,7 @@ class LayerRILSR extends Layer {
 				if (!Number.isFinite(data[i])) throw new Error(`non-finite value at entry ${i}`);
 			return data;
 		} catch (error) {
-			console.warn(`Unable to load RILSR dictionary Gram matrix from ${url}: ${error.message}`);
+			console.warn(`Unable to load SC dictionary Gram matrix from ${url}: ${error.message}`);
 			return null;
 		}
 	}
@@ -726,7 +726,7 @@ class LayerRILSR extends Layer {
 		const preserveEnergy = this.shader.uniforms.atlas_intensity_power_preserve_energy?.value ?? true;
 		const atlas = this._buildAtlasIntensityPowerAtlas(alpha, preserveEnergy);
 		if (!atlas) {
-			console.warn('RILSR atlas intensity-power requires a decoded floating-point dictionary atlas.');
+			console.warn('SC atlas intensity-power requires a decoded floating-point dictionary atlas.');
 			return;
 		}
 		this._uploadResponseTransferTexture(gl, target, atlas, dictionaryTexture.width, dictionaryTexture.height);
@@ -778,7 +778,7 @@ class LayerRILSR extends Layer {
 		const sharpness = this.shader.uniforms.response_sharpness?.value ?? 0.9;
 		const result = this._buildResponseTransferAtlas(sharpness);
 		if (!result) {
-			console.warn('RILSR response transfer requires a decoded floating-point dictionary atlas.');
+			console.warn('SC response transfer requires a decoded floating-point dictionary atlas.');
 			return;
 		}
 		const dictionaryTexture = this._responseTransferTexture('dict');
@@ -820,7 +820,7 @@ class LayerRILSR extends Layer {
 	}
 
 	/**
-	 * Constructs URLs for RILSR resources based on layout type.
+	 * Constructs URLs for SC resources based on layout type.
 	 * @param {Object} json - Parsed info.json content
 	 * @param {string} url - Base URL (typically the info.json path)
 	 * @param {number} multiply - number of idx/coef planes to load (input_params.sparsity_multiplier)
@@ -890,7 +890,7 @@ class LayerRILSR extends Layer {
 
 
 	/**
-	 * Loads and processes RILSR configuration.
+	 * Loads and processes SC configuration.
 	 * @param {string} url - URL to info.json
 	 * @private
 	 * @async
@@ -898,7 +898,7 @@ class LayerRILSR extends Layer {
 	loadJson(url) {
 		(async () => {
 
-			console.log("Loading RILSR config from ", url);
+			console.log("Loading SC config from ", url);
 
 			const json = await Util.loadJSON(url);
 			this.json = json;
@@ -927,7 +927,7 @@ class LayerRILSR extends Layer {
 					sizeUniform: 'dictionary_size',
 					format: 'rgb16f',
 					colorEncoding: 'linear',
-					dataLoader: LayerRILSR.pngLoaderToFloat,
+					dataLoader: LayerSC.pngLoaderToFloat,
 					use16Bit: true,
 					buildMipmaps: false
 				});
@@ -1011,7 +1011,7 @@ class LayerRILSR extends Layer {
 				return n > 0 ? [x / n, y / n, z / n] : [0, 0, 0];
 			});
 
-			console.log("RILSR Light Directions: ", this.lightDirs_);
+			console.log("SC Light Directions: ", this.lightDirs_);
 			// Notifica che il layer è stato caricato
 			this.emit('config_ready');
 
@@ -1019,7 +1019,7 @@ class LayerRILSR extends Layer {
 	}
 
 	/**
-	 * Returns the training light directions loaded from the RILSR configuration.
+	 * Returns the training light directions loaded from the SC configuration.
 	 * Each element is a triplet [x, y, z] representing a normalized
 	 * light direction on the hemisphere.
 	 *
@@ -1048,7 +1048,7 @@ class LayerRILSR extends Layer {
 	}
 
 	/**
-	 * Renders the RILSR visualization.
+	 * Renders the SC visualization.
 	 * Updates world rotation and manages drawing
 	 * @param {Transform} transform - Current view transform
 	 * @param {Object} viewport - Current viewport
@@ -1062,13 +1062,13 @@ class LayerRILSR extends Layer {
 	}
 }
 
-addSignals(LayerRILSR, 'config_ready');
+addSignals(LayerSC, 'config_ready');
 
 /**
  * Register this layer type with the Layer factory
  * @type {Function}
  * @private
  */
-Layer.prototype.types['rilsr'] = (options) => { return new LayerRILSR(options); }
+Layer.prototype.types['sc'] = (options) => { return new LayerSC(options); }
 
-export { LayerRILSR }
+export { LayerSC }

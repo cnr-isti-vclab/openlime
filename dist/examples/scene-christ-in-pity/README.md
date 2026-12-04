@@ -1,6 +1,6 @@
 # Christ in Pity — scene comparison
 
-Loads HSH / PTM / RBF / RILSR / Neural encodings of the same capture through
+Loads HSH / PTM / RBF / SC / Neural encodings of the same capture through
 `SceneSession` / `SceneProjection`, stacked with identity transforms.
 
 ## Dataset (not in git)
@@ -12,7 +12,7 @@ frontend/openlime/dist/assets/ChristInPity/
   t01-hsh27/
   t01-ptm18/
   t01-rbf18/
-  rilsr/
+  sc/
   nrti/
   readme.txt
 ```
@@ -37,13 +37,19 @@ npm run dev
 
 ## Note on Neural RTI
 
-`nrti/info.json` in this export is training metadata (`minimum`/`maximum`,
-checkpoints). Classic OpenLIME `LayerNeuralRTI` expects a config with
-`weights` / `biases` / `samples` / `planes`.
+Training artifacts under `assets/ChristInPity/nrti/` are not OpenLIME-native.
+Convert them with:
 
-Template of the expected JSON (plus plane naming notes):
-[`neural-openlime.template.json`](./neural-openlime.template.json).
+```bash
+python3 frontend/openlime/scripts/export_nrti_to_openlime.py \
+  frontend/openlime/dist/assets/ChristInPity/nrti \
+  -o frontend/openlime/dist/examples/scene-christ-in-pity/nrti-openlime
+```
 
-Fill `weights`/`biases` from `model_state.pt` / `checkpoints/best.ckpt`, point the
-scene source at that file, and expose coefficient JPEGs as `plane_1`…`plane_3`
-(not `plane_0`…`plane_2`). Until then, prefer HSH / PTM / RBF / RILSR.
+That writes `info.json` + `plane_1..3.jpg` for `LayerNeuralRTI`. The scene
+already points the neural source at `./nrti-openlime/info.json`.
+
+Default `--colorspace bgr`: training uses OpenCV BGR for GT and planes; OpenLIME
+must swizzle the same way or the relight looks cold/blue.
+
+Schema notes / empty template: [`neural-openlime.template.json`](./neural-openlime.template.json).

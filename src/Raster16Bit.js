@@ -180,7 +180,7 @@ class Raster16Bit extends Raster {
     this.width = imageData.width;
     this.height = imageData.height;
     // Keep CPU data for clients that need to derive a second GPU texture from
-    // the decoded image (for example the RILSR response-transfer atlas).
+    // the decoded image (for example the SC response-transfer atlas).
     this.sourceData = imageData.data;
 
     if (this.debug) {

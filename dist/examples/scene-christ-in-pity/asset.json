@@ -24,9 +24,9 @@
       "layout": { "type": "image" },
       "bounds": { "width": 3427, "height": 4117 }
     },
-    "rilsr": {
-      "id": "urn:example:source:christ-in-pity:rilsr",
-      "uri": "../../assets/ChristInPity/rilsr/info.json",
+    "sc": {
+      "id": "urn:example:source:christ-in-pity:sc",
+      "uri": "../../assets/ChristInPity/sc/info.json",
       "layout": { "type": "image" },
       "bounds": { "width": 3427, "height": 4117 }
     },
@@ -50,7 +50,7 @@
       "type": "group",
       "label": "Encodings",
       "activation": { "mode": "exclusive", "required": true },
-      "children": ["hsh", "ptm", "rbf", "rilsr", "neural"]
+      "children": ["hsh", "ptm", "rbf", "sc", "neural"]
     },
     "hsh": {
       "type": "layer",
@@ -79,14 +79,14 @@
       ],
       "defaultRendering": "relight"
     },
-    "rilsr": {
+    "sc": {
       "type": "layer",
-      "label": "RILSR",
-      "renderer": { "type": "openlime:rilsr", "source": "rilsr" },
+      "label": "SC",
+      "renderer": { "type": "openlime:sc", "source": "sc" },
       "renderings": [
-        { "id": "relight", "label": "Relight", "shader": "rilsr", "mode": "light", "controls": { "light": [0.25, 0.2] }, "exposeControls": ["light"] },
-        { "id": "edge", "label": "Edge", "shader": "rilsr", "mode": "edge" },
-        { "id": "avg", "label": "Average", "shader": "rilsr", "mode": "avg" }
+        { "id": "relight", "label": "Relight", "shader": "sc", "mode": "light", "controls": { "light": [0.25, 0.2] }, "exposeControls": ["light"] },
+        { "id": "edge", "label": "Edge", "shader": "sc", "mode": "edge" },
+        { "id": "avg", "label": "Average", "shader": "sc", "mode": "avg" }
       ],
       "defaultRendering": "relight"
     },

@@ -74,16 +74,16 @@ const rtiAdapter = {
 };
 
 /**
- * `openlime:rilsr` → LayerRILSR. Same single-uri package model as RTI (info.json entry).
- * Modes mirror ShaderRILSR; `normals` is intentionally not exposed.
+ * `openlime:sc` → LayerSC. Same single-uri package model as RTI (info.json entry).
+ * Modes mirror ShaderSC; `normals` is intentionally not exposed.
  */
-const rilsrAdapter = {
-	type: 'openlime:rilsr',
-	layerType: 'rilsr',
+const scAdapter = {
+	type: 'openlime:sc',
+	layerType: 'sc',
 	sourceBinding: 'single',
 	knownOptions: [],
-	defaultShader: 'rilsr',
-	shaders: ['rilsr'],
+	defaultShader: 'sc',
+	shaders: ['sc'],
 	modes: [
 		'light',
 		'grayscale',
@@ -165,7 +165,7 @@ const neuralAdapter = {
 	}
 };
 
-const adapters = [imageAdapter, rtiAdapter, rilsrAdapter, neuralAdapter];
+const adapters = [imageAdapter, rtiAdapter, scAdapter, neuralAdapter];
 
 /** @returns {Object|null} The adapter for a manifest renderer type. */
 function adapterFor(type) {
@@ -369,7 +369,7 @@ function buildSourceRecord(adapter, ctx, binding) {
 export {
 	imageAdapter,
 	rtiAdapter,
-	rilsrAdapter,
+	scAdapter,
 	neuralAdapter,
 	adapters,
 	adapterFor,
