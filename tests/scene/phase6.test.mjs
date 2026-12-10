@@ -555,3 +555,109 @@ test('HDR format changes the source key and two instances share one record', () 
 	]));
 	assert.notEqual(project(moved).projection.sourceRecord('left/base').key, firstKey);
 });
+
+function multispectralAsset(overrides = {}) {
+	return {
+		format: 'openlime-asset',
+		formatVersion: '1.0.0',
+		id: 'urn:example:ms',
+		sources: {
+			info: {
+				id: 'urn:example:source:ms:info',
+				uri: 'info.json',
+				layout: { type: 'image' },
+				bounds: { width: 512, height: 512 }
+			},
+			twist: {
+				id: 'urn:example:source:ms:presets',
+				uri: 'presets.json'
+			}
+		},
+		root: 'root',
+		nodes: {
+			root: {
+				type: 'group',
+				activation: { mode: 'stack' },
+				children: ['base'],
+				spatial: { space: { id: 'urn:example:frame:ms:root', type: 'cartesian2d' } }
+			},
+			base: {
+				type: 'layer',
+				renderer: {
+					type: 'openlime:multispectral',
+					source: 'info',
+					options: { presets: 'twist', colorEncoding: 'srgb', defaultMode: 'rgb', ctw: 'true color' }
+				},
+				renderings: [
+					{ id: 'color', mode: 'rgb' },
+					{ id: 'band', mode: 'single_band' }
+				],
+				defaultRendering: 'color'
+			}
+		},
+		...overrides
+	};
+}
+
+test('multispectral adapter projects the info url and the presets url', () => {
+	const document = multispectralAsset();
+	const session = SceneSession.open(scene([
+		{ id: 'only', asset: document.id, document, transform: { type: 'identity' } }
+	]));
+	const { target, created, projection } = project(session, {
+		resolveUrl(source) { return 'https://cdn.example/' + source.uri; }
+	});
+	assert.equal(target.layers['only/base'].type, 'multispectral');
+	assert.equal(created[0].url, 'https://cdn.example/info.json');
+	assert.equal(created[0].layout, 'image');
+	assert.equal(created[0].presets, 'https://cdn.example/presets.json');
+	assert.equal(created[0].colorEncoding, 'srgb');
+	assert.equal(created[0].defaultMode, 'rgb');
+	assert.equal(created[0].ctw, 'true color');
+	assert.equal(projection.sourceRecord('only/base').type, 'openlime:multispectral');
+
+	session.setLayerRendering('only', 'base', 'band');
+	assert.equal(target.layers['only/base'].mode, 'single_band');
+});
+
+test('multispectral rejects a missing presets source and a bad mode', () => {
+	const missing = multispectralAsset();
+	missing.nodes.base.renderer.options.presets = 'absent';
+	assert.throws(
+		() => SceneSession.open(scene([
+			{ id: 'only', asset: missing.id, document: missing, transform: { type: 'identity' } }
+		])),
+		(error) => error instanceof SceneValidationError
+			&& error.diagnostics.some(item => item.code === 'MISSING_SOURCE')
+	);
+
+	const badMode = multispectralAsset();
+	badMode.nodes.base.renderings.push({ id: 'bogus', mode: 'falseColor' });
+	badMode.nodes.base.defaultRendering = 'bogus';
+	const session = SceneSession.open(scene([
+		{ id: 'only', asset: badMode.id, document: badMode, transform: { type: 'identity' } }
+	]));
+	assert.throws(
+		() => project(session),
+		(error) => error instanceof SceneValidationError
+			&& error.diagnostics.some(item => item.code === 'PRESET_MODE')
+	);
+});
+
+test('multispectral color encoding changes the source key', () => {
+	const document = multispectralAsset();
+	const session = SceneSession.open(scene([
+		{ id: 'left', asset: document.id, document, transform: { type: 'identity' } },
+		{ id: 'right', asset: document.id, document, transform: { type: 'similarity2d', translation: [200, 0] } }
+	]));
+	const { target, projection } = project(session);
+	assert.notEqual(target.layers['left/base'], target.layers['right/base']);
+	assert.equal(projection.sourceRecord('left/base'), projection.sourceRecord('right/base'));
+	const firstKey = projection.sourceRecord('left/base').key;
+
+	document.nodes.base.renderer.options = { presets: 'twist', colorEncoding: 'linear', defaultMode: 'rgb' };
+	const moved = SceneSession.open(scene([
+		{ id: 'left', asset: document.id, document, transform: { type: 'identity' } }
+	]));
+	assert.notEqual(project(moved).projection.sourceRecord('left/base').key, firstKey);
+});

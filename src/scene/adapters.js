@@ -19,9 +19,10 @@ import { scAdapter } from './AdapterSC.js';
 import { neuralAdapter } from './AdapterNeural.js';
 import { brdfAdapter } from './AdapterBRDF.js';
 import { hdrAdapter } from './AdapterHDR.js';
+import { multispectralAdapter } from './AdapterMultispectral.js';
 import { layoutOf } from './adapterFields.js';
 
-const adapters = [imageAdapter, rtiAdapter, scAdapter, neuralAdapter, brdfAdapter, hdrAdapter];
+const adapters = [imageAdapter, rtiAdapter, scAdapter, neuralAdapter, brdfAdapter, hdrAdapter, multispectralAdapter];
 
 /** @returns {Object|null} The adapter for a manifest renderer type. */
 function adapterFor(type) {
@@ -232,6 +233,7 @@ export {
 	neuralAdapter,
 	brdfAdapter,
 	hdrAdapter,
+	multispectralAdapter,
 	adapters,
 	adapterFor,
 	validateRendererOptions,

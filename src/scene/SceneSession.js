@@ -145,6 +145,9 @@ function validateLayer(node, nodes, sources, path, diagnostics) {
 			push(diagnostics, 'error', 'MISSING_SOURCE', path + '/renderer/source', `Unknown source "${sourceKey}".`);
 		}
 	}
+	if (typeof adapter?.validateDocument === 'function') {
+		adapter.validateDocument(renderer, sources, path + '/renderer', diagnostics);
+	}
 	const renderings = node.renderings || [];
 	const ids = new Set();
 	for (const rendering of renderings) {

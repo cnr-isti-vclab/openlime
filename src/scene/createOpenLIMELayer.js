@@ -9,6 +9,7 @@ import '../LayerSC.js';
 import '../LayerNeuralRTI.js';
 import '../LayerBRDF.js';
 import '../LayerHDR.js';
+import '../LayerMultispectral.js';
 import { radianceDataLoader } from '../RadianceHDRLoader.js';
 
 /** Asset controller ids and the classes that implement them. */

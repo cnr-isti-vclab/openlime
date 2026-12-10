@@ -81,8 +81,10 @@ class LayerMultispectral extends Layer {
     }
     this.loadPresets();
 
-    // Set default options
+    // Set default options. `ctw` names a preset in the presets file.
+    // RGB multiplies every band by those weights, which start at zero.
     this.defaultMode = this.defaultMode || 'single_band';
+    this._ctwApplied = false;
 
     // Create shader
     this.shaders['multispectral'] = new ShaderMultispectral({ colorEncoding: this.colorEncoding });
@@ -232,6 +234,34 @@ class LayerMultispectral extends Layer {
     if (typeof this.presets !== 'object') {
       throw new Error("presets not well formed");
     }
+  }
+
+  /**
+   * Copies the named Color Twist Weights into `_currentCTW` once the presets
+   * file and the band count are ready. `prepareWebGL` uploads that buffer.
+   * RGB multiplies every band by these weights, which otherwise stay zero.
+   * @private
+   */
+  applyConfiguredCtw() {
+    if (this._ctwApplied || typeof this.ctw !== 'string' || this.ctw === '') return;
+    if (!this.gl || !this.shader?.nplanes) return;
+    if (!this.presets || typeof this.presets !== 'object') return;
+
+    const preset = this.getPreset(this.ctw);
+    if (!preset) {
+      this._ctwApplied = true;
+      return;
+    }
+    const nplanes = this.shader.nplanes;
+    if (preset.red.length !== nplanes || preset.green.length !== nplanes || preset.blue.length !== nplanes) {
+      console.warn(`Multispectral CTW "${this.ctw}" has ${preset.red.length} weights; the dataset has ${nplanes} bands.`);
+      this._ctwApplied = true;
+      return;
+    }
+    this._currentCTW.red = preset.red;
+    this._currentCTW.green = preset.green;
+    this._currentCTW.blue = preset.blue;
+    this._ctwApplied = true;
   }
 
   /**
@@ -419,6 +449,7 @@ class LayerMultispectral extends Layer {
   prepareWebGL() {
     // Call parent implementation
     super.prepareWebGL();
+    this.applyConfiguredCtw();
 
     // Setup CTW if needed
     if (this._currentCTW.red && this.shader && this.gl) {
