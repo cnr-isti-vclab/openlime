@@ -42,6 +42,12 @@
       "id": "urn:example:source:adapters:ms-presets",
       "uri": "../../assets/multispectral/oil_painting_ms_jpg/presets.json"
     },
+    "mask": {
+      "id": "urn:example:source:adapters:mask",
+      "uri": "../../assets/moloch/moloch_2018050103_0011700_meter_temp.png",
+      "layout": { "type": "image" },
+      "bounds": { "width": 432, "height": 581 }
+    },
     "kd": {
       "id": "urn:example:source:adapters:kd",
       "uri": "../../assets/lighthouse/deepzoom/lighthouse-kdmap.dzi",
@@ -73,7 +79,7 @@
       "type": "group",
       "label": "Adapters",
       "activation": { "mode": "stack" },
-      "children": ["image", "rti", "sc", "hdr", "ms", "brdf", "neural"],
+      "children": ["image", "mask", "rti", "sc", "hdr", "ms", "brdf", "neural"],
       "spatial": { "space": { "id": "urn:example:frame:adapters:root", "type": "cartesian2d" } }
     },
     "image": {
@@ -82,7 +88,7 @@
       "renderer": { "type": "openlime:image", "source": "image" },
       "renderings": [{ "id": "color", "label": "Color" }],
       "defaultRendering": "color",
-      "spatial": { "toParent": { "type": "similarity2d", "translation": [-4905, 0], "scale": 0.6917 } }
+      "spatial": { "toParent": { "type": "similarity2d", "translation": [-5566, 0], "scale": 0.6917 } }
     },
     "rti": {
       "type": "layer",
@@ -95,7 +101,7 @@
         { "id": "specular", "label": "Specular", "shader": "rti", "mode": "specular" }
       ],
       "defaultRendering": "relight",
-      "spatial": { "toParent": { "type": "similarity2d", "translation": [-2824, 0], "scale": 1.3672 } }
+      "spatial": { "toParent": { "type": "similarity2d", "translation": [-2164, 0], "scale": 1.3672 } }
     },
     "sc": {
       "type": "layer",
@@ -108,7 +114,7 @@
         { "id": "dictionary", "label": "Dictionary", "shader": "sc", "mode": "dictionary" }
       ],
       "defaultRendering": "relight",
-      "spatial": { "toParent": { "type": "similarity2d", "translation": [-1132, 0], "scale": 3.5443 } }
+      "spatial": { "toParent": { "type": "similarity2d", "translation": [-471, 0], "scale": 3.5443 } }
     },
     "hdr": {
       "type": "layer",
@@ -125,7 +131,7 @@
         { "id": "balanced", "label": "Balanced", "shader": "hdr", "mode": "balanced", "controls": { "highlightCompression": [1] }, "exposeControls": ["highlightCompression"] }
       ],
       "defaultRendering": "reinhard",
-      "spatial": { "toParent": { "type": "similarity2d", "translation": [327, 0], "scale": 1.8229 } }
+      "spatial": { "toParent": { "type": "similarity2d", "translation": [988, 0], "scale": 1.8229 } }
     },
     "ms": {
       "type": "layer",
@@ -140,7 +146,15 @@
         { "id": "band", "label": "Single band", "shader": "multispectral", "mode": "single_band" }
       ],
       "defaultRendering": "color",
-      "spatial": { "toParent": { "type": "similarity2d", "translation": [1774, 0], "scale": 2.7344 } }
+      "spatial": { "toParent": { "type": "similarity2d", "translation": [2435, 0], "scale": 2.7344 } }
+    },
+    "mask": {
+      "type": "layer",
+      "label": "Masked",
+      "renderer": { "type": "openlime:maskedimage", "source": "mask" },
+      "renderings": [{ "id": "scalar", "label": "Scalar", "shader": "scalarimage" }],
+      "defaultRendering": "scalar",
+      "spatial": { "toParent": { "type": "similarity2d", "translation": [-3664, 0], "scale": 2.4096 } }
     },
     "neural": {
       "type": "layer",
@@ -150,7 +164,7 @@
         { "id": "relight", "label": "Relight", "shader": "neural", "controls": { "light": [0.25, 0.2] }, "exposeControls": ["light"] }
       ],
       "defaultRendering": "relight",
-      "spatial": { "toParent": { "type": "similarity2d", "translation": [5424, 0], "scale": 0.3401 } }
+      "spatial": { "toParent": { "type": "similarity2d", "translation": [6084, 0], "scale": 0.3401 } }
     },
     "brdf": {
       "type": "layer",
@@ -172,7 +186,7 @@
         { "id": "monochrome", "label": "Monochrome", "shader": "brdf", "mode": "monochrome" }
       ],
       "defaultRendering": "color",
-      "spatial": { "toParent": { "type": "similarity2d", "translation": [3657, 0], "scale": 0.4459 } }
+      "spatial": { "toParent": { "type": "similarity2d", "translation": [4318, 0], "scale": 0.4459 } }
     }
   }
 }

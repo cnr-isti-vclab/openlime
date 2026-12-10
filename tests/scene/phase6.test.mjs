@@ -661,3 +661,92 @@ test('multispectral color encoding changes the source key', () => {
 	]));
 	assert.notEqual(project(moved).projection.sourceRecord('left/base').key, firstKey);
 });
+
+function maskedAsset(overrides = {}) {
+	return {
+		format: 'openlime-asset',
+		formatVersion: '1.0.0',
+		id: 'urn:example:masked',
+		sources: {
+			field: {
+				id: 'urn:example:source:masked',
+				uri: 'temp.png',
+				layout: { type: 'image' },
+				bounds: { width: 432, height: 581 }
+			}
+		},
+		root: 'root',
+		nodes: {
+			root: {
+				type: 'group',
+				activation: { mode: 'stack' },
+				children: ['base'],
+				spatial: { space: { id: 'urn:example:frame:masked:root', type: 'cartesian2d' } }
+			},
+			base: {
+				type: 'layer',
+				renderer: {
+					type: 'openlime:maskedimage',
+					source: 'field',
+					options: { format: 'vec4' }
+				},
+				renderings: [{ id: 'scalar', shader: 'scalarimage' }],
+				defaultRendering: 'scalar'
+			}
+		},
+		...overrides
+	};
+}
+
+test('masked image adapter projects the url and the scalar shader', () => {
+	const document = maskedAsset();
+	const session = SceneSession.open(scene([
+		{ id: 'only', asset: document.id, document, transform: { type: 'identity' } }
+	]));
+	const { target, created, projection } = project(session, {
+		resolveUrl(source) { return 'https://cdn.example/' + source.uri; }
+	});
+	assert.equal(target.layers['only/base'].type, 'maskedimage');
+	assert.equal(target.layers['only/base'].shaderId, 'scalarimage');
+	assert.equal(created[0].url, 'https://cdn.example/temp.png');
+	assert.equal(created[0].layout, 'image');
+	assert.equal(created[0].format, 'vec4');
+	assert.equal(projection.sourceRecord('only/base').type, 'openlime:maskedimage');
+});
+
+test('masked image rejects an unknown format', () => {
+	const document = maskedAsset();
+	document.nodes.base.renderer.options = { format: 'rgb8' };
+	const session = SceneSession.open(scene([
+		{ id: 'only', asset: document.id, document, transform: { type: 'identity' } }
+	]));
+	assert.throws(
+		() => project(session),
+		(error) => error instanceof SceneValidationError
+			&& error.diagnostics.some(item => item.code === 'RENDERER_OPTION')
+	);
+});
+
+test('masked image format changes the source key', () => {
+	const document = maskedAsset();
+	const session = SceneSession.open(scene([
+		{ id: 'left', asset: document.id, document, transform: { type: 'identity' } },
+		{ id: 'right', asset: document.id, document, transform: { type: 'similarity2d', translation: [200, 0] } }
+	]));
+	const { target, projection } = project(session);
+	assert.notEqual(target.layers['left/base'], target.layers['right/base']);
+	assert.equal(projection.sourceRecord('left/base'), projection.sourceRecord('right/base'));
+	const firstKey = projection.sourceRecord('left/base').key;
+
+	document.nodes.base.renderer.options = {};
+	const same = SceneSession.open(scene([
+		{ id: 'left', asset: document.id, document, transform: { type: 'identity' } }
+	]));
+	assert.equal(project(same).projection.sourceRecord('left/base').key, firstKey);
+
+	document.nodes.base.renderer.options = { format: 'float' };
+	const moved = SceneSession.open(scene([
+		{ id: 'left', asset: document.id, document, transform: { type: 'identity' } }
+	]));
+	assert.notEqual(project(moved).projection.sourceRecord('left/base').key, firstKey);
+});
