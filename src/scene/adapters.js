@@ -1,169 +1,22 @@
 /**
- * Renderer adapters for the main canvas projection.
- * They describe a layer. They do not import Layer or Transform, so the
- * scene tests can run without the WebGL modules.
+ * Registry of renderer adapters for the main canvas projection.
+ * Each type lives in its own Adapter file. This module keeps the shared
+ * checks and the source key. None of these files import Layer or Transform,
+ * so the scene tests can run without the WebGL modules.
  *
  * Contract:
  * - `sourceBinding: 'single'` uses `renderer.source` → one entry in `asset.sources`
  * - `sourceBinding: 'channels'` uses `renderer.sources` → role → source id map
  * - `sourceFingerprint(ctx)` folds into the share/derive key (pixel-affecting options)
  * - `buildLayerFields(ctx)` returns Layer constructor fields beyond the common shell
+ * - `validateOptions` is optional. Types with no extra checks omit it.
  */
 
-function layoutOf(source) {
-	return source?.layout?.type || source?.layout || 'image';
-}
-
-function singleCtxFields(ctx) {
-	const source = ctx.source;
-	return {
-		url: ctx.resolveUrl(source),
-		layout: layoutOf(source)
-	};
-}
-
-/** `openlime:image` → LayerImage. No pixel-changing options and no shader modes. */
-const imageAdapter = {
-	type: 'openlime:image',
-	layerType: 'image',
-	sourceBinding: 'single',
-	knownOptions: [],
-	defaultShader: 'standard',
-	shaders: ['standard'],
-	modes: [],
-	parameters: {},
-	controls: [],
-	sourceFingerprint() {
-		return {};
-	},
-	buildLayerFields(ctx) {
-		return singleCtxFields(ctx);
-	}
-};
-
-/** `openlime:rti` → LayerRTI. `normals` changes the rasters, so it is part of the source key. */
-const rtiAdapter = {
-	type: 'openlime:rti',
-	layerType: 'rti',
-	sourceBinding: 'single',
-	knownOptions: ['normals'],
-	defaultShader: 'rti',
-	shaders: ['rti'],
-	modes: ['light', 'normals', 'diffuse', 'gray_diffuse', 'specular'],
-	parameters: { specularExponent: 'setSpecularExp' },
-	controls: ['light'],
-	validateOptions(options = {}, path, diagnostics) {
-		if (options.normals !== undefined && typeof options.normals !== 'boolean') {
-			diagnostics.push({
-				severity: 'error',
-				code: 'RENDERER_OPTION',
-				path: path + '/options/normals',
-				message: 'RTI option "normals" must be a boolean.'
-			});
-		}
-	},
-	sourceFingerprint(ctx) {
-		return { normals: ctx.renderer?.options?.normals === true };
-	},
-	buildLayerFields(ctx) {
-		return {
-			...singleCtxFields(ctx),
-			normals: ctx.renderer?.options?.normals === true
-		};
-	}
-};
-
-/**
- * `openlime:sc` → LayerSC. Same single-uri package model as RTI (info.json entry).
- * Modes mirror ShaderSC; `normals` is intentionally not exposed.
- */
-const scAdapter = {
-	type: 'openlime:sc',
-	layerType: 'sc',
-	sourceBinding: 'single',
-	knownOptions: [],
-	defaultShader: 'sc',
-	shaders: ['sc'],
-	modes: [
-		'light',
-		'grayscale',
-		'edge',
-		'response-coherence',
-		'response-coherence-normalized',
-		'dictionary-response-transfer',
-		'dictionary-response-transfer-intensity',
-		'atlas-intensity-power',
-		'dominant-family',
-		'debug',
-		'avg',
-		'idx00',
-		'idx01',
-		'coef00',
-		'coef01',
-		'dictionary'
-	],
-	parameters: {},
-	controls: ['light'],
-	sourceFingerprint() {
-		return {};
-	},
-	buildLayerFields(ctx) {
-		return singleCtxFields(ctx);
-	}
-};
-
-/**
- * `openlime:neural` → LayerNeuralRTI. Config JSON + plane tiles (single-uri package).
- * Shader modes are not used; presets pick `neural` or `standard`.
- */
-const neuralAdapter = {
-	type: 'openlime:neural',
-	layerType: 'neural',
-	sourceBinding: 'single',
-	knownOptions: ['convergenceSpeed', 'maxTiles', 'adaptiveRelight'],
-	defaultShader: 'neural',
-	shaders: ['neural', 'standard'],
-	modes: [],
-	parameters: {},
-	controls: ['light'],
-	validateOptions(options = {}, path, diagnostics) {
-		if (options.convergenceSpeed !== undefined && typeof options.convergenceSpeed !== 'number') {
-			diagnostics.push({
-				severity: 'error',
-				code: 'RENDERER_OPTION',
-				path: path + '/options/convergenceSpeed',
-				message: 'Neural option "convergenceSpeed" must be a number.'
-			});
-		}
-		if (options.maxTiles !== undefined && typeof options.maxTiles !== 'number') {
-			diagnostics.push({
-				severity: 'error',
-				code: 'RENDERER_OPTION',
-				path: path + '/options/maxTiles',
-				message: 'Neural option "maxTiles" must be a number.'
-			});
-		}
-		if (options.adaptiveRelight !== undefined && typeof options.adaptiveRelight !== 'boolean') {
-			diagnostics.push({
-				severity: 'error',
-				code: 'RENDERER_OPTION',
-				path: path + '/options/adaptiveRelight',
-				message: 'Neural option "adaptiveRelight" must be a boolean.'
-			});
-		}
-	},
-	sourceFingerprint() {
-		return {};
-	},
-	buildLayerFields(ctx) {
-		const options = ctx.renderer?.options || {};
-		const fields = singleCtxFields(ctx);
-		if (options.convergenceSpeed !== undefined) fields.convergenceSpeed = options.convergenceSpeed;
-		if (options.maxTiles !== undefined) fields.maxTiles = options.maxTiles;
-		if (options.adaptiveRelight !== undefined) fields.adaptiveRelight = options.adaptiveRelight;
-		return fields;
-	}
-};
+import { imageAdapter } from './AdapterImage.js';
+import { rtiAdapter } from './AdapterRTI.js';
+import { scAdapter } from './AdapterSC.js';
+import { neuralAdapter } from './AdapterNeural.js';
+import { layoutOf } from './adapterFields.js';
 
 const adapters = [imageAdapter, rtiAdapter, scAdapter, neuralAdapter];
 
