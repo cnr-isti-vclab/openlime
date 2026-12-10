@@ -9,7 +9,6 @@
   <link rel="stylesheet" href="../../css/skin.css" />
   <link rel="stylesheet" href="../../css/light.css" />
   <link rel="stylesheet" href="../examples.css" />
-  <script src="hdr.js"></script>
   <style>
     .openlime {
       width: 100%;
@@ -167,95 +166,6 @@
 
   <script src="../../js/openlime.js"></script>
   <script>
-    // Enhanced HDR loader function with advanced processing and adaptive normalization
-    function loadHDRwithHDRjs(tile, gl, options = {}) {
-      return new Promise(async (resolve, reject) => {
-        try {
-          console.log("Loading HDR file:", tile.url);
-
-          // Load the HDR file
-          const result = await HDRjs.load(tile.url);
-
-          if (typeof result === 'string') {
-            throw new Error(result);
-          }
-
-          const { rgbFloat, width, height } = result;
-          console.log(`HDR loaded: ${width}x${height}`);
-
-          // Advanced HDR processing options
-          const percentile = options.percentile || 0.99; // 99th percentile for normalization
-
-          // Analyze the HDR data
-          const pixelCount = width * height;
-          const pixelValues = [];
-          let maxValue = 0;
-          let minValue = Number.MAX_VALUE;
-          let sumLuminance = 0;
-
-          // Find statistics and gather luminance values for percentile calculation
-          for (let i = 0; i < pixelCount; i++) {
-            const r = rgbFloat[i * 3];
-            const g = rgbFloat[i * 3 + 1];
-            const b = rgbFloat[i * 3 + 2];
-
-            // Calculate luminance (perception-based weights)
-            const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-            sumLuminance += luminance;
-
-            // Track max/min value for absolute scaling
-            maxValue = Math.max(maxValue, r, g, b);
-            minValue = Math.min(minValue, r, g, b);
-
-            // Store luminance values for percentile calculation
-            pixelValues.push(luminance);
-          }
-
-          // Sort luminance values for percentile calculation
-          pixelValues.sort((a, b) => a - b);
-
-          // Calculate average luminance and 99th percentile luminance
-          const avgLuminance = sumLuminance / pixelCount;
-          const percentileIndex = Math.floor(pixelValues.length * percentile);
-          const percentileLuminance = pixelValues[percentileIndex];
-
-          console.log("HDR statistics:", {
-            minValue: minValue,
-            maxValue: maxValue,
-            avgLuminance: avgLuminance,
-            percentileLuminance: percentileLuminance
-          });
-
-          // Convert RGB to RGBA with advanced processing
-          const floatData = new Float32Array(width * height * 4);
-
-          // Process the HDR data to RGBA
-          for (let i = 0; i < pixelCount; i++) {
-            floatData[i * 4] = rgbFloat[i * 3];
-            floatData[i * 4 + 1] = rgbFloat[i * 3 + 1];
-            floatData[i * 4 + 2] = rgbFloat[i * 3 + 2];
-            floatData[i * 4 + 3] = 1.0; // Alpha channel
-          }
-
-          resolve({
-            data: floatData,
-            width: width,
-            height: height,
-            channels: 4,
-            statistics: {
-              maxValue,
-              avgLuminance,
-              percentileLuminance
-            }
-          });
-
-        } catch (error) {
-          console.error("Error loading HDR:", error);
-          reject(error);
-        }
-      });
-    }
-
     // Create OpenLIME viewer
     const lime = new OpenLIME.Viewer('.openlime', {
       autofit: true
@@ -265,7 +175,7 @@
     const hdrOptions = {
       url: '../../assets/hdr/rathaus/rathaus_4k.hdr',
       layout: 'image',
-      dataLoader: loadHDRwithHDRjs,
+      dataLoader: OpenLIME.radianceDataLoader,
       format: 'rgba16f',
       mode: 'reinhard', // Default to adaptive mode for challenging HDR scenes
       zindex: 0,

@@ -1,0 +1,17 @@
+{
+  "format": "openlime-scene",
+  "formatVersion": "1.0.0",
+  "id": "urn:example:adapters-scene",
+  "label": "Adapter gallery",
+  "root": { "spatial": { "space": { "id": "urn:example:frame:adapters-scene:root", "type": "cartesian2d" } } },
+  "viewer": { "fitPolicy": "active", "autofit": true },
+  "assets": [
+    {
+      "id": "gallery",
+      "label": "Datasets",
+      "asset": "urn:example:adapters",
+      "url": "asset.json",
+      "transform": { "type": "identity" }
+    }
+  ]
+}

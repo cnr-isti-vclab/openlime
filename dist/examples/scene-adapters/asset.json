@@ -1,0 +1,153 @@
+{
+  "format": "openlime-asset",
+  "formatVersion": "1.0.0",
+  "id": "urn:example:adapters",
+  "sources": {
+    "image": {
+      "id": "urn:example:source:adapters:image",
+      "uri": "../../assets/lime/image/lime.jpg",
+      "bounds": { "width": 3184, "height": 2024 }
+    },
+    "rti": {
+      "id": "urn:example:source:adapters:rti",
+      "uri": "../../assets/rti/ptm/info.json",
+      "layout": { "type": "image" },
+      "bounds": { "width": 1024, "height": 1024 }
+    },
+    "sc": {
+      "id": "urn:example:source:adapters:sc",
+      "uri": "../../assets/rsc/item3_dzi/info.json",
+      "layout": { "type": "deepzoom" },
+      "bounds": { "width": 402, "height": 395 }
+    },
+    "neural": {
+      "id": "urn:example:source:adapters:neural",
+      "uri": "../../assets/ChristInPity/nrti/info.json",
+      "layout": { "type": "image" },
+      "bounds": { "width": 3427, "height": 4117 }
+    },
+    "hdr": {
+      "id": "urn:example:source:adapters:hdr",
+      "uri": "../../assets/hdr/memorial/memorial.hdr",
+      "layout": { "type": "image" },
+      "bounds": { "width": 512, "height": 768 }
+    },
+    "kd": {
+      "id": "urn:example:source:adapters:kd",
+      "uri": "../../assets/lighthouse/deepzoom/lighthouse-kdmap.dzi",
+      "layout": { "type": "deepzoom" },
+      "bounds": { "width": 4052, "height": 3140 }
+    },
+    "ks": {
+      "id": "urn:example:source:adapters:ks",
+      "uri": "../../assets/lighthouse/deepzoom/lighthouse-ksmap.dzi",
+      "layout": { "type": "deepzoom" },
+      "bounds": { "width": 4052, "height": 3140 }
+    },
+    "normals": {
+      "id": "urn:example:source:adapters:normals",
+      "uri": "../../assets/lighthouse/deepzoom/lighthouse-nomap.dzi",
+      "layout": { "type": "deepzoom" },
+      "bounds": { "width": 4052, "height": 3140 }
+    },
+    "gloss": {
+      "id": "urn:example:source:adapters:gloss",
+      "uri": "../../assets/lighthouse/deepzoom/lighthouse-glmap.dzi",
+      "layout": { "type": "deepzoom" },
+      "bounds": { "width": 4052, "height": 3140 }
+    }
+  },
+  "root": "root",
+  "nodes": {
+    "root": {
+      "type": "group",
+      "label": "Adapters",
+      "activation": { "mode": "stack" },
+      "children": ["image", "rti", "sc", "hdr", "brdf", "neural"],
+      "spatial": { "space": { "id": "urn:example:frame:adapters:root", "type": "cartesian2d" } }
+    },
+    "image": {
+      "type": "layer",
+      "label": "Image",
+      "renderer": { "type": "openlime:image", "source": "image" },
+      "renderings": [{ "id": "color", "label": "Color" }],
+      "defaultRendering": "color",
+      "spatial": { "toParent": { "type": "similarity2d", "translation": [-4065, 0], "scale": 0.6917 } }
+    },
+    "rti": {
+      "type": "layer",
+      "label": "RTI",
+      "renderer": { "type": "openlime:rti", "source": "rti" },
+      "renderings": [
+        { "id": "relight", "label": "Relight", "shader": "rti", "mode": "light", "controls": { "light": [0.25, 0.2] }, "exposeControls": ["light"] },
+        { "id": "normals", "label": "Normals", "shader": "rti", "mode": "normals" },
+        { "id": "diffuse", "label": "Diffuse", "shader": "rti", "mode": "diffuse" },
+        { "id": "specular", "label": "Specular", "shader": "rti", "mode": "specular" }
+      ],
+      "defaultRendering": "relight",
+      "spatial": { "toParent": { "type": "similarity2d", "translation": [-1984, 0], "scale": 1.3672 } }
+    },
+    "sc": {
+      "type": "layer",
+      "label": "SC",
+      "renderer": { "type": "openlime:sc", "source": "sc" },
+      "renderings": [
+        { "id": "relight", "label": "Relight", "shader": "sc", "mode": "light", "controls": { "light": [0.25, 0.2] }, "exposeControls": ["light"] },
+        { "id": "edge", "label": "Edge", "shader": "sc", "mode": "edge" },
+        { "id": "avg", "label": "Average", "shader": "sc", "mode": "avg" },
+        { "id": "dictionary", "label": "Dictionary", "shader": "sc", "mode": "dictionary" }
+      ],
+      "defaultRendering": "relight",
+      "spatial": { "toParent": { "type": "similarity2d", "translation": [-292, 0], "scale": 3.5443 } }
+    },
+    "hdr": {
+      "type": "layer",
+      "label": "HDR",
+      "renderer": {
+        "type": "openlime:hdr",
+        "source": "hdr",
+        "options": { "loader": "radiance", "autoWhitePoint": false }
+      },
+      "renderings": [
+        { "id": "reinhard", "label": "Reinhard", "shader": "hdr", "mode": "reinhard", "controls": { "whitePoint": [1] }, "exposeControls": ["whitePoint"] },
+        { "id": "aces", "label": "ACES", "shader": "hdr", "mode": "aces", "controls": { "acesContrast": [1.2] }, "exposeControls": ["acesContrast"] },
+        { "id": "exposure", "label": "Exposure", "shader": "hdr", "mode": "exposure", "controls": { "exposure": [1] }, "exposeControls": ["exposure"] },
+        { "id": "balanced", "label": "Balanced", "shader": "hdr", "mode": "balanced", "controls": { "highlightCompression": [1] }, "exposeControls": ["highlightCompression"] }
+      ],
+      "defaultRendering": "reinhard",
+      "spatial": { "toParent": { "type": "similarity2d", "translation": [1167, 0], "scale": 1.8229 } }
+    },
+    "neural": {
+      "type": "layer",
+      "label": "Neural",
+      "renderer": { "type": "openlime:neural", "source": "neural" },
+      "renderings": [
+        { "id": "relight", "label": "Relight", "shader": "neural", "controls": { "light": [0.25, 0.2] }, "exposeControls": ["light"] }
+      ],
+      "defaultRendering": "relight",
+      "spatial": { "toParent": { "type": "similarity2d", "translation": [4584, 0], "scale": 0.3401 } }
+    },
+    "brdf": {
+      "type": "layer",
+      "label": "BRDF",
+      "renderer": {
+        "type": "openlime:brdf",
+        "sources": { "kd": "kd", "ks": "ks", "normals": "normals", "gloss": "gloss" },
+        "options": {
+          "colorspaces": { "kd": "srgb", "ks": "linear" },
+          "brightness": 3.14,
+          "alphaLimits": [0.05, 0.6]
+        }
+      },
+      "renderings": [
+        { "id": "color", "label": "Color", "shader": "brdf", "mode": "color", "controls": { "light": [0.2, 0.1] }, "exposeControls": ["light"] },
+        { "id": "diffuse", "label": "Diffuse", "shader": "brdf", "mode": "diffuse" },
+        { "id": "specular", "label": "Specular", "shader": "brdf", "mode": "specular" },
+        { "id": "normals", "label": "Normals", "shader": "brdf", "mode": "normals" },
+        { "id": "monochrome", "label": "Monochrome", "shader": "brdf", "mode": "monochrome" }
+      ],
+      "defaultRendering": "color",
+      "spatial": { "toParent": { "type": "similarity2d", "translation": [2817, 0], "scale": 0.4459 } }
+    }
+  }
+}

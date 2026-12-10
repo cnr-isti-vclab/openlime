@@ -434,3 +434,124 @@ test('two BRDF instances share one source record', () => {
 	assert.notEqual(target.layers['left/mat'], target.layers['right/mat']);
 	assert.equal(projection.sourceRecord('left/mat'), projection.sourceRecord('right/mat'));
 });
+
+function hdrAsset(overrides = {}) {
+	return {
+		format: 'openlime-asset',
+		formatVersion: '1.0.0',
+		id: 'urn:example:hdr',
+		sources: {
+			hdr: {
+				id: 'urn:example:source:hdr',
+				uri: 'memorial.hdr',
+				layout: { type: 'image' },
+				bounds: { width: 512, height: 768 }
+			}
+		},
+		root: 'root',
+		nodes: {
+			root: {
+				type: 'group',
+				activation: { mode: 'stack' },
+				children: ['base'],
+				spatial: { space: { id: 'urn:example:frame:hdr:root', type: 'cartesian2d' } }
+			},
+			base: {
+				type: 'layer',
+				renderer: {
+					type: 'openlime:hdr',
+					source: 'hdr',
+					options: { loader: 'radiance', autoWhitePoint: false }
+				},
+				renderings: [
+					{ id: 'reinhard', mode: 'reinhard', controls: { whitePoint: [1] } },
+					{ id: 'aces', mode: 'aces', controls: { acesContrast: [1.2] } }
+				],
+				defaultRendering: 'reinhard'
+			}
+		},
+		...overrides
+	};
+}
+
+test('HDR adapter projects url, layout, and the radiance loader', () => {
+	const document = hdrAsset();
+	const session = SceneSession.open(scene([
+		{ id: 'only', asset: document.id, document, transform: { type: 'identity' } }
+	]));
+	const { target, created, projection } = project(session, {
+		resolveUrl(source) { return 'https://cdn.example/' + source.uri; }
+	});
+	assert.equal(target.layers['only/base'].type, 'hdr');
+	assert.equal(created[0].url, 'https://cdn.example/memorial.hdr');
+	assert.equal(created[0].layout, 'image');
+	assert.equal(created[0].loader, 'radiance');
+	assert.equal(created[0].autoWhitePoint, false);
+	assert.equal(created[0].format, undefined);
+	assert.deepEqual(target.layers['only/base'].controls, { whitePoint: [1] });
+	assert.equal(projection.sourceRecord('only/base').type, 'openlime:hdr');
+
+	session.setLayerRendering('only', 'base', 'aces');
+	assert.equal(target.layers['only/base'].mode, 'aces');
+	assert.deepEqual(target.layers['only/base'].controls, { acesContrast: [1.2] });
+});
+
+test('HDR rejects a bad format, an unknown loader, and an unknown mode', () => {
+	const badFormat = hdrAsset();
+	badFormat.nodes.base.renderer.options = { format: 'rgb8' };
+	const formatSession = SceneSession.open(scene([
+		{ id: 'only', asset: badFormat.id, document: badFormat, transform: { type: 'identity' } }
+	]));
+	assert.throws(
+		() => project(formatSession),
+		(error) => error instanceof SceneValidationError
+			&& error.diagnostics.some(item => item.code === 'RENDERER_OPTION')
+	);
+
+	const badLoader = hdrAsset();
+	badLoader.nodes.base.renderer.options = { loader: 'plugin' };
+	const loaderSession = SceneSession.open(scene([
+		{ id: 'only', asset: badLoader.id, document: badLoader, transform: { type: 'identity' } }
+	]));
+	assert.throws(
+		() => project(loaderSession),
+		(error) => error instanceof SceneValidationError
+			&& error.diagnostics.some(item => item.code === 'RENDERER_OPTION')
+	);
+
+	const badMode = hdrAsset();
+	badMode.nodes.base.renderings.push({ id: 'bogus', mode: 'light' });
+	badMode.nodes.base.defaultRendering = 'bogus';
+	const modeSession = SceneSession.open(scene([
+		{ id: 'only', asset: badMode.id, document: badMode, transform: { type: 'identity' } }
+	]));
+	assert.throws(
+		() => project(modeSession),
+		(error) => error instanceof SceneValidationError
+			&& error.diagnostics.some(item => item.code === 'PRESET_MODE')
+	);
+});
+
+test('HDR format changes the source key and two instances share one record', () => {
+	const document = hdrAsset();
+	const session = SceneSession.open(scene([
+		{ id: 'left', asset: document.id, document, transform: { type: 'identity' } },
+		{ id: 'right', asset: document.id, document, transform: { type: 'similarity2d', translation: [200, 0] } }
+	]));
+	const { target, projection } = project(session);
+	assert.notEqual(target.layers['left/base'], target.layers['right/base']);
+	assert.equal(projection.sourceRecord('left/base'), projection.sourceRecord('right/base'));
+	const firstKey = projection.sourceRecord('left/base').key;
+
+	document.nodes.base.renderer.options = { loader: 'radiance', format: 'rgba16f' };
+	const revised = SceneSession.open(scene([
+		{ id: 'left', asset: document.id, document, transform: { type: 'identity' } }
+	]));
+	assert.equal(project(revised).projection.sourceRecord('left/base').key, firstKey);
+
+	document.nodes.base.renderer.options = { format: 'rgb16f' };
+	const moved = SceneSession.open(scene([
+		{ id: 'left', asset: document.id, document, transform: { type: 'identity' } }
+	]));
+	assert.notEqual(project(moved).projection.sourceRecord('left/base').key, firstKey);
+});

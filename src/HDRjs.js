@@ -1,12 +1,9 @@
-(function (global, factory) {
-
-  typeof exports === 'object' && typeof module !== 'undefined' ? module.exports = factory() :
-
-  typeof define === 'function' && define.amd ? define(factory) :
-
-  (global = typeof globalThis !== 'undefined' ? globalThis : global || self, global.HDRjs = factory());
-
-})(this, (function () { 'use strict';
+/**
+ * Radiance RGBE (.hdr) decoder.
+ * Same reader the HDR example used, exported as a module so the scene
+ * factory can decode those files without a function in the asset.
+ */
+'use strict';
 
 
   function frexp(v) {
@@ -804,8 +801,4 @@
 
   });
 
-
-  return HDRjs;
-
-
-}));
+export { HDRjs };

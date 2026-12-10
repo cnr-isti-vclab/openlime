@@ -8,6 +8,8 @@ import '../LayerRTI.js';
 import '../LayerSC.js';
 import '../LayerNeuralRTI.js';
 import '../LayerBRDF.js';
+import '../LayerHDR.js';
+import { radianceDataLoader } from '../RadianceHDRLoader.js';
 
 /** Asset controller ids and the classes that implement them. */
 const lensControllers = {
@@ -26,7 +28,7 @@ const lensControllers = {
  * @returns {Layer}
  */
 function createOpenLIMELayer(options) {
-	const { transform, sourceLayer, ...fields } = options;
+	const { transform, sourceLayer, loader, ...fields } = options;
 	const spec = {
 		...fields,
 		transform: new Transform({
@@ -36,6 +38,8 @@ function createOpenLIMELayer(options) {
 			z: transform?.z === undefined ? 1 : transform.z
 		})
 	};
+	if (loader === 'radiance') spec.dataLoader = radianceDataLoader;
+	else if (loader) throw new Error(`Unsupported HDR loader "${loader}".`);
 	if (sourceLayer) spec.sourceLayer = sourceLayer;
 	const layer = new Layer(spec);
 	layer.derive = (extra) => createOpenLIMELayer({ ...extra, sourceLayer: layer });
@@ -77,4 +81,4 @@ function createOpenLIMEController(spec) {
 	});
 }
 
-export { createOpenLIMELayer, createOpenLIMELens, createOpenLIMEController };
+export { createOpenLIMELayer, createOpenLIMELens, createOpenLIMEController, radianceDataLoader };
