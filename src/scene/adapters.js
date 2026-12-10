@@ -10,15 +10,17 @@
  * - `sourceFingerprint(ctx)` folds into the share/derive key (pixel-affecting options)
  * - `buildLayerFields(ctx)` returns Layer constructor fields beyond the common shell
  * - `validateOptions` is optional. Types with no extra checks omit it.
+ * - `validateChannels` is optional. A channels adapter uses it when the sources must agree.
  */
 
 import { imageAdapter } from './AdapterImage.js';
 import { rtiAdapter } from './AdapterRTI.js';
 import { scAdapter } from './AdapterSC.js';
 import { neuralAdapter } from './AdapterNeural.js';
+import { brdfAdapter } from './AdapterBRDF.js';
 import { layoutOf } from './adapterFields.js';
 
-const adapters = [imageAdapter, rtiAdapter, scAdapter, neuralAdapter];
+const adapters = [imageAdapter, rtiAdapter, scAdapter, neuralAdapter, brdfAdapter];
 
 /** @returns {Object|null} The adapter for a manifest renderer type. */
 function adapterFor(type) {
@@ -143,6 +145,9 @@ function resolveRendererSources(adapter, renderer, assetSources, path, diagnosti
 			}
 			channels[role] = source;
 		}
+		if (typeof adapter.validateChannels === 'function') {
+			adapter.validateChannels(channels, path, diagnostics);
+		}
 		if (diagnostics.some(item => item.severity === 'error')) return null;
 		return { kind: 'channels', channels };
 	}
@@ -224,6 +229,7 @@ export {
 	rtiAdapter,
 	scAdapter,
 	neuralAdapter,
+	brdfAdapter,
 	adapters,
 	adapterFor,
 	validateRendererOptions,

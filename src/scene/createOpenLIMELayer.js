@@ -7,6 +7,7 @@ import '../LayerImage.js';
 import '../LayerRTI.js';
 import '../LayerSC.js';
 import '../LayerNeuralRTI.js';
+import '../LayerBRDF.js';
 
 /** Asset controller ids and the classes that implement them. */
 const lensControllers = {

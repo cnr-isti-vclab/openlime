@@ -48,7 +48,7 @@ Il costruttore richiede `createLayer`. `createLens`, `createController`, `releas
 
 ### `createOpenLIMELayer`, `createOpenLIMELens` e `createOpenLIMEController`
 
-`createOpenLIMELayer` è la fabbrica per il viewer WebGL. Copia la similarità su un `Transform` e costruisce il `Layer` del tipo indicato dal descrittore (`image`, `rti`, `sc`, `neural`). I campi di `buildLayerFields` (`url`, `layout`, `normals`, …) passano così come sono. Il caricamento dei byte resta nel `Layer`. Senza `sourceLayer` è il layer primario e sostituisce `derive()`, così un secondo contesto tiene le tile e riceve uno shader nuovo. `createOpenLIMELens` costruisce il `LayerLens` e richiede la camera. `createOpenLIMEController` costruisce `ControllerLens` o `ControllerFocusContext` dall'id del profilo. Chi chiama la proiezione lo registra sul pointer manager.
+`createOpenLIMELayer` è la fabbrica per il viewer WebGL. Copia la similarità su un `Transform` e costruisce il `Layer` del tipo indicato dal descrittore (`image`, `rti`, `sc`, `neural`, `brdf`). I campi di `buildLayerFields` (`url`, `layout`, `normals`, …) passano così come sono. Il caricamento dei byte resta nel `Layer`. Senza `sourceLayer` è il layer primario e sostituisce `derive()`, così un secondo contesto tiene le tile e riceve uno shader nuovo. `createOpenLIMELens` costruisce il `LayerLens` e richiede la camera. `createOpenLIMEController` costruisce `ControllerLens` o `ControllerFocusContext` dall'id del profilo. Chi chiama la proiezione lo registra sul pointer manager.
 
 `SceneProjection` non importa queste funzioni: i test passano fabbriche finte e restano senza i moduli WebGL. Nel viewer si passano le tre funzioni esportate dal bundle.
 
@@ -70,22 +70,24 @@ Un adapter descrive un tipo di renderer. Non importa `Layer`, `Shader` o `Transf
 | `AdapterRTI.js` | `openlime:rti` | `rti` | un URI (`info.json`), opzione `normals`, modi luce / normali / diffuse / gray_diffuse / specular |
 | `AdapterSC.js` | `openlime:sc` | `sc` | lo stesso pacchetto a URI singolo dell'RTI; i modi sono quelli di `ShaderSC`; `normals` non è esposto |
 | `AdapterNeural.js` | `openlime:neural` | `neural` | un URI, shader `neural` o `standard`, opzioni `convergenceSpeed`, `maxTiles`, `adaptiveRelight` |
+| `AdapterBRDF.js` | `openlime:brdf` | `brdf` | `sources` con ruoli: `kd` e `normals` obbligatori, `ks` e `gloss` opzionali; un solo `layout` |
 
-I quattro tipi attuali usano `sourceBinding: 'single'`: il renderer indica `source`, un id in `asset.sources`. Il contratto prevede anche `sourceBinding: 'channels'`, con `renderer.sources` che mappa un ruolo sull'id della sorgente e `channelRoles.required` / `optional`. Nessun tipo già supportato lo usa. Combiner e annotazioni non sono sorgenti di dataset.
+Immagine, RTI, SC e neural usano `sourceBinding: 'single'`: il renderer indica `source`, un id in `asset.sources`. BRDF usa `sourceBinding: 'channels'`: `renderer.sources` mappa il ruolo sull'id della sorgente. I canali diventano stringhe URL, più il `layout` comune. Se i layout non coincidono il caricamento fallisce con `CHANNEL_LAYOUT`. Combiner e annotazioni non sono sorgenti di dataset.
 
 Campi del descrittore:
 
 - `type`, `layerType`, `sourceBinding`, `knownOptions`, `defaultShader`, `shaders`, `modes`, `parameters`, `controls`.
 - `sourceFingerprint(ctx)` entra nella chiave di condivisione. RTI ci mette `normals`, perché cambia i raster. Gli altri restituiscono `{}`.
-- `buildLayerFields(ctx)` restituisce i campi extra del costruttore (`url`, `layout`, e le opzioni che il layer legge). Per un URI singolo parte da `singleCtxFields`.
-- `validateOptions(options, path, diagnostics)` è facoltativo. Immagine e SC non lo dichiarano. RTI e neural controllano il tipo delle proprie opzioni.
+- `buildLayerFields(ctx)` restituisce i campi extra del costruttore (`url`, `layout`, e le opzioni che il layer legge). Per un URI singolo parte da `singleCtxFields`. BRDF restituisce `channels` (ruolo → URL) e un `layout`.
+- `validateOptions(options, path, diagnostics)` è facoltativo. Immagine e SC non lo dichiarano. RTI, neural e BRDF controllano il tipo delle proprie opzioni.
+- `validateChannels(channels, path, diagnostics)` è facoltativo. BRDF lo usa per esigere lo stesso layout su ogni canale.
 
 Funzioni comuni, in `adapters.js`:
 
 - `adapterFor(type)` trova il descrittore, oppure `null`.
 - `validateRendererOptions` rifiuta le chiavi assenti da `knownOptions` (`RENDERER_OPTION`) e, se esiste, chiama `validateOptions`.
 - `validatePreset` rifiuta uno shader, un modo, un parametro o un controllo che il descrittore non offre (`PRESET_SHADER`, `PRESET_MODE`, `PRESET_PARAMETER`, `PRESET_CONTROL`). I preset visibili restano solo quelli scritti nel documento.
-- `resolveRendererSources` lega il renderer alle sorgenti dell'asset. Per `single` serve `renderer.source` con `uri`. Per `channels` servono i ruoli in `channelRoles.required`; quelli opzionali si saltano se mancano.
+- `resolveRendererSources` lega il renderer alle sorgenti dell'asset. Per `single` serve `renderer.source` con `uri`. Per `channels` servono i ruoli in `channelRoles.required`; quelli opzionali si saltano se mancano. Se il descrittore ha `validateChannels`, viene chiamato lì.
 - `buildSourceKey` è la chiave di cache: tipo, URI risolto, revisione, layout e fingerprint. Due istanze con la stessa chiave condividono il record e restano due `Layer`.
 - `buildSourceRecord` è lo stesso contenuto, tenuto per diagnostica.
 

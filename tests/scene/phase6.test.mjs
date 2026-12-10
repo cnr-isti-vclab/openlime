@@ -322,3 +322,115 @@ test('two Neural instances share one source record', () => {
 	assert.notEqual(target.layers['left/base'], target.layers['right/base']);
 	assert.equal(projection.sourceRecord('left/base'), projection.sourceRecord('right/base'));
 });
+
+function brdfAsset(overrides = {}) {
+	return {
+		format: 'openlime-asset',
+		formatVersion: '1.0.0',
+		id: 'urn:example:brdf',
+		sources: {
+			kd: { id: 'urn:example:source:kd', uri: 'kd.dzi', layout: { type: 'deepzoom' }, bounds: { width: 512, height: 512 } },
+			ks: { id: 'urn:example:source:ks', uri: 'ks.dzi', layout: { type: 'deepzoom' }, bounds: { width: 512, height: 512 } },
+			normals: { id: 'urn:example:source:normals', uri: 'normals.dzi', layout: { type: 'deepzoom' }, bounds: { width: 512, height: 512 } },
+			gloss: { id: 'urn:example:source:gloss', uri: 'gloss.dzi', layout: { type: 'deepzoom' }, bounds: { width: 512, height: 512 } }
+		},
+		root: 'root',
+		nodes: {
+			root: {
+				type: 'group',
+				activation: { mode: 'stack' },
+				children: ['mat'],
+				spatial: { space: { id: 'urn:example:frame:brdf:root', type: 'cartesian2d' } }
+			},
+			mat: {
+				type: 'layer',
+				renderer: {
+					type: 'openlime:brdf',
+					sources: { kd: 'kd', normals: 'normals', ks: 'ks', gloss: 'gloss' }
+				},
+				renderings: [
+					{ id: 'shade', mode: 'color', controls: { light: [0.2, 0.1] } },
+					{ id: 'normals', mode: 'normals' }
+				],
+				defaultRendering: 'shade'
+			}
+		},
+		...overrides
+	};
+}
+
+test('BRDF adapter projects channel urls, one layout, and shader options', () => {
+	const document = brdfAsset();
+	document.nodes.mat.renderer.options = {
+		colorspaces: { kd: 'srgb', ks: 'linear' },
+		brightness: 3.14,
+		alphaLimits: [0.05, 0.6]
+	};
+	const session = SceneSession.open(scene([
+		{ id: 'only', asset: document.id, document, transform: { type: 'identity' } }
+	]));
+	const { target, created, projection } = project(session, {
+		resolveUrl(source) { return 'https://cdn.example/' + source.uri; }
+	});
+	assert.equal(target.layers['only/mat'].type, 'brdf');
+	assert.equal(created[0].layout, 'deepzoom');
+	assert.deepEqual(created[0].channels, {
+		kd: 'https://cdn.example/kd.dzi',
+		ks: 'https://cdn.example/ks.dzi',
+		normals: 'https://cdn.example/normals.dzi',
+		gloss: 'https://cdn.example/gloss.dzi'
+	});
+	assert.deepEqual(created[0].colorspaces, { kd: 'srgb', ks: 'linear' });
+	assert.equal(created[0].brightness, 3.14);
+	assert.deepEqual(created[0].alphaLimits, [0.05, 0.6]);
+	assert.equal(projection.sourceRecord('only/mat').type, 'openlime:brdf');
+	assert.deepEqual(target.layers['only/mat'].controls, { light: [0.2, 0.1] });
+
+	session.setLayerRendering('only', 'mat', 'normals');
+	assert.equal(target.layers['only/mat'].mode, 'normals');
+});
+
+test('BRDF rejects a missing channel, a foreign layout, and a bad option', () => {
+	const missing = brdfAsset();
+	delete missing.nodes.mat.renderer.sources.normals;
+	assert.throws(
+		() => SceneSession.open(scene([
+			{ id: 'only', asset: missing.id, document: missing, transform: { type: 'identity' } }
+		])),
+		(error) => error instanceof SceneValidationError
+			&& error.diagnostics.some(item => item.code === 'MISSING_CHANNEL')
+	);
+
+	const mixed = brdfAsset();
+	mixed.sources.gloss.layout = { type: 'image' };
+	const mixedSession = SceneSession.open(scene([
+		{ id: 'only', asset: mixed.id, document: mixed, transform: { type: 'identity' } }
+	]));
+	assert.throws(
+		() => project(mixedSession),
+		(error) => error instanceof SceneValidationError
+			&& error.diagnostics.some(item => item.code === 'CHANNEL_LAYOUT')
+	);
+
+	const bad = brdfAsset();
+	bad.nodes.mat.renderer.options = { colorspaces: { kd: 'lab' } };
+	const badSession = SceneSession.open(scene([
+		{ id: 'only', asset: bad.id, document: bad, transform: { type: 'identity' } }
+	]));
+	assert.throws(
+		() => project(badSession),
+		(error) => error instanceof SceneValidationError
+			&& error.diagnostics.some(item => item.code === 'RENDERER_OPTION')
+	);
+});
+
+test('two BRDF instances share one source record', () => {
+	const document = brdfAsset();
+	const session = SceneSession.open(scene([
+		{ id: 'left', asset: document.id, document, transform: { type: 'identity' } },
+		{ id: 'right', asset: document.id, document, transform: { type: 'similarity2d', translation: [200, 0] } }
+	]));
+	const { target, projection } = project(session);
+	assert.notEqual(target.layers['left/mat'], target.layers['right/mat']);
+	assert.equal(projection.sourceRecord('left/mat'), projection.sourceRecord('right/mat'));
+});
