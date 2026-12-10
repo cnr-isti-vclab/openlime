@@ -125,7 +125,7 @@
         "options": { "loader": "radiance", "autoWhitePoint": false }
       },
       "renderings": [
-        { "id": "reinhard", "label": "Reinhard", "shader": "hdr", "mode": "reinhard", "controls": { "whitePoint": [1] }, "exposeControls": ["whitePoint"] },
+        { "id": "reinhard", "label": "Reinhard", "shader": "hdr", "mode": "reinhard", "controls": { "shadowLift": [0] }, "exposeControls": ["shadowLift"] },
         { "id": "aces", "label": "ACES", "shader": "hdr", "mode": "aces", "controls": { "acesContrast": [1.2] }, "exposeControls": ["acesContrast"] },
         { "id": "exposure", "label": "Exposure", "shader": "hdr", "mode": "exposure", "controls": { "exposure": [1] }, "exposeControls": ["exposure"] },
         { "id": "balanced", "label": "Balanced", "shader": "hdr", "mode": "balanced", "controls": { "highlightCompression": [1] }, "exposeControls": ["highlightCompression"] }
