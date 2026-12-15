@@ -1,4 +1,4 @@
-import { singleCtxFields } from './adapterFields.js';
+import { singleCtxFields } from './descriptorFields.js';
 
 const MODES = ['rgb', 'single_band'];
 const COLOR_ENCODINGS = ['linear', 'srgb'];
@@ -10,7 +10,7 @@ const COLOR_ENCODINGS = ['linear', 'srgb'];
  * `single_band`. `ctw` names one entry of that JSON; RGB stays black until
  * the layer uploads those weights.
  */
-const multispectralAdapter = {
+const multispectralDescriptor = {
 	type: 'openlime:multispectral',
 	layerType: 'multispectral',
 	sourceBinding: 'single',
@@ -83,4 +83,4 @@ const multispectralAdapter = {
 	}
 };
 
-export { multispectralAdapter };
+export { multispectralDescriptor };

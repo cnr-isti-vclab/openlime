@@ -60,20 +60,20 @@ Draws the graph into a container and turns the controls into session commands. I
 
 `Similarity` is the same math as `Transform` (`P' = z * R(a) * P + T`) and does not import `Transform.js`. The projection copies it onto a `Transform` only in `createOpenLIMELayer`.
 
-### Adapters
+### Descriptors
 
-An adapter describes a renderer type. It does not import `Layer`, `Shader`, or `Transform`: it tells the projection which options, shaders, and sources are allowed, and which fields to pass to the layer constructor. There is no base class. Each type is an object in its own file; `adapters.js` registers them and keeps the shared functions.
+A descriptor is the contract for one renderer type. It does not import `Layer`, `Shader`, or `Transform`: it tells the projection which options, shaders, and sources are allowed, and which fields to pass to the layer constructor. There is no base class. Each type is an object in its own file; `descriptors.js` registers them and keeps the shared functions.
 
 | File | Type | Layer | Source |
 | --- | --- | --- | --- |
-| `AdapterImage.js` | `openlime:image` | `image` | one URI, shader `standard`, no modes |
-| `AdapterRTI.js` | `openlime:rti` | `rti` | one URI (`info.json`), `normals` option, modes light / normals / diffuse / gray_diffuse / specular |
-| `AdapterSC.js` | `openlime:sc` | `sc` | the same single-URI package as RTI; the modes are those of `ShaderSC`; `normals` is not exposed |
-| `AdapterNeural.js` | `openlime:neural` | `neural` | one URI, shader `neural` or `standard`, options `convergenceSpeed`, `maxTiles`, `adaptiveRelight` |
-| `AdapterBRDF.js` | `openlime:brdf` | `brdf` | `sources` by role: `kd` and `normals` required, `ks` and `gloss` optional; one shared `layout` |
-| `AdapterHDR.js` | `openlime:hdr` | `hdr` | one URI; modes `reinhard`, `aces`, `exposure`, `balanced`; `loader: "radiance"` for an `.hdr` file |
-| `AdapterMultispectral.js` | `openlime:multispectral` | `multispectral` | one `info.json`; `presets` is the id of another source; `ctw` is the name of a preset in that file (without it, RGB is black); modes `rgb` and `single_band` |
-| `AdapterMaskedImage.js` | `openlime:maskedimage` | `maskedimage` | one scalar-image URI; optional `format` (`vec4` when omitted); shader `scalarimage`, no modes |
+| `DescriptorImage.js` | `openlime:image` | `image` | one URI, shader `standard`, no modes |
+| `DescriptorRTI.js` | `openlime:rti` | `rti` | one URI (`info.json`), `normals` option, modes light / normals / diffuse / gray_diffuse / specular |
+| `DescriptorSC.js` | `openlime:sc` | `sc` | the same single-URI package as RTI; the modes are those of `ShaderSC`; `normals` is not exposed |
+| `DescriptorNeural.js` | `openlime:neural` | `neural` | one URI, shader `neural` or `standard`, options `convergenceSpeed`, `maxTiles`, `adaptiveRelight` |
+| `DescriptorBRDF.js` | `openlime:brdf` | `brdf` | `sources` by role: `kd` and `normals` required, `ks` and `gloss` optional; one shared `layout` |
+| `DescriptorHDR.js` | `openlime:hdr` | `hdr` | one URI; modes `reinhard`, `aces`, `exposure`, `balanced`; `loader: "radiance"` for an `.hdr` file |
+| `DescriptorMultispectral.js` | `openlime:multispectral` | `multispectral` | one `info.json`; `presets` is the id of another source; `ctw` is the name of a preset in that file (without it, RGB is black); modes `rgb` and `single_band` |
+| `DescriptorMaskedImage.js` | `openlime:maskedimage` | `maskedimage` | one scalar-image URI; optional `format` (`vec4` when omitted); shader `scalarimage`, no modes |
 
 Image, RTI, SC, neural, HDR, multispectral, and masked image use `sourceBinding: 'single'`: the renderer names `source`, an id in `asset.sources`. BRDF uses `sourceBinding: 'channels'`: `renderer.sources` maps the role to the source id. Channels become URL strings, plus the shared `layout`. If the layouts disagree, loading fails with `CHANNEL_LAYOUT`. Combiner and annotations are not dataset sources.
 
@@ -86,18 +86,18 @@ Descriptor fields:
 - `validateChannels(channels, path, diagnostics)` is optional. BRDF uses it to require the same layout on every channel.
 - `validateDocument(renderer, sources, path, diagnostics)` is optional and runs at open. Multispectral uses it to require that `presets` names a source with a `uri`.
 
-Shared functions, in `adapters.js`:
+Shared functions, in `descriptors.js`:
 
-- `adapterFor(type)` finds the descriptor, or returns `null`.
+- `descriptorFor(type)` finds the descriptor, or returns `null`.
 - `validateRendererOptions` rejects keys that are absent from `knownOptions` (`RENDERER_OPTION`) and, when it exists, calls `validateOptions`.
 - `validatePreset` rejects a shader, a mode, a parameter, or a control the descriptor does not offer (`PRESET_SHADER`, `PRESET_MODE`, `PRESET_PARAMETER`, `PRESET_CONTROL`). The visible presets remain only those written in the document.
 - `resolveRendererSources` binds the renderer to the asset sources. For `single`, `renderer.source` must have a `uri`. For `channels`, the roles in `channelRoles.required` are required; optional ones are skipped when missing. If the descriptor has `validateChannels`, it is called there.
 - `buildSourceKey` is the cache key: type, resolved URI, revision, layout, and fingerprint. Two instances with the same key share the record and remain two `Layer` objects.
 - `buildSourceRecord` is the same content, kept for diagnostics.
 
-`adapterFields.js` exports `layoutOf` (the source's `layout.type`, or `image`) and `singleCtxFields` (resolved `url` and `layout`). It stays outside the registry so descriptors do not import `adapters.js`.
+`descriptorFields.js` exports `layoutOf` (the source's `layout.type`, or `image`) and `singleCtxFields` (resolved `url` and `layout`). It stays outside the registry so descriptors do not import `descriptors.js`.
 
-A new type is an `Adapter*.js` file plus one line in the `adapters.js` list. Extend `createOpenLIMELayer` only when the `layerType` is not already registered on `Layer`.
+A new type is a `Descriptor*.js` file plus one line in the `descriptors.js` list. Extend `createOpenLIMELayer` only when the `layerType` is not already registered on `Layer`.
 
 ## Minimal use
 
@@ -117,4 +117,4 @@ new OpenLIME.SceneProjection(session, viewer.canvas, {
 new OpenLIME.SceneTree(session, document.querySelector('.tree'));
 ```
 
-The example with two copies of the same asset, lenses, and the graph drawer is `dist/examples/scene-viewer/`. The gallery with one dataset per adapter is `dist/examples/scene-adapters/`. The tests are `npm run test:scene`.
+The example with two copies of the same asset, lenses, and the graph drawer is `dist/examples/scene-viewer/`. The gallery with one dataset per descriptor is `dist/examples/scene-adapters/`. The tests are `npm run test:scene`.

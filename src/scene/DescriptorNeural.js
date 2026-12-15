@@ -1,10 +1,10 @@
-import { singleCtxFields } from './adapterFields.js';
+import { singleCtxFields } from './descriptorFields.js';
 
 /**
  * `openlime:neural` → LayerNeuralRTI. Config JSON + plane tiles (single-uri package).
  * Shader modes are not used; presets pick `neural` or `standard`.
  */
-const neuralAdapter = {
+const neuralDescriptor = {
 	type: 'openlime:neural',
 	layerType: 'neural',
 	sourceBinding: 'single',
@@ -53,4 +53,4 @@ const neuralAdapter = {
 	}
 };
 
-export { neuralAdapter };
+export { neuralDescriptor };

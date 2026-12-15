@@ -1,5 +1,5 @@
 import { Similarity, parseSimilarity, isLocalId, isGlobalId } from './similarity.js';
-import { adapterFor } from './adapters.js';
+import { descriptorFor } from './descriptors.js';
 
 /** Controllers a lens profile may name. Omitted means the plain lens controller. */
 const LENS_CONTROLLERS = new Set(['openlime:controller-lens', 'openlime:controller-focus-context']);
@@ -123,10 +123,10 @@ function validateAsset(asset, path, diagnostics) {
 
 function validateLayer(node, nodes, sources, path, diagnostics) {
 	const renderer = node.renderer || {};
-	const adapter = adapterFor(renderer.type);
-	if (adapter?.sourceBinding === 'channels') {
+	const descriptor = descriptorFor(renderer.type);
+	if (descriptor?.sourceBinding === 'channels') {
 		const map = renderer.sources || {};
-		const roles = adapter.channelRoles || { required: [], optional: [] };
+		const roles = descriptor.channelRoles || { required: [], optional: [] };
 		for (const role of [...(roles.required || []), ...(roles.optional || [])]) {
 			const sourceId = map[role];
 			if (!sourceId) continue;
@@ -145,8 +145,8 @@ function validateLayer(node, nodes, sources, path, diagnostics) {
 			push(diagnostics, 'error', 'MISSING_SOURCE', path + '/renderer/source', `Unknown source "${sourceKey}".`);
 		}
 	}
-	if (typeof adapter?.validateDocument === 'function') {
-		adapter.validateDocument(renderer, sources, path + '/renderer', diagnostics);
+	if (typeof descriptor?.validateDocument === 'function') {
+		descriptor.validateDocument(renderer, sources, path + '/renderer', diagnostics);
 	}
 	const renderings = node.renderings || [];
 	const ids = new Set();

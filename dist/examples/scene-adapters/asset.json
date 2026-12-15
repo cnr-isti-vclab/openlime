@@ -77,7 +77,7 @@
   "nodes": {
     "root": {
       "type": "group",
-      "label": "Adapters",
+      "label": "Descriptors",
       "activation": { "mode": "stack" },
       "children": ["image", "mask", "rti", "sc", "hdr", "ms", "brdf", "neural"],
       "spatial": { "space": { "id": "urn:example:frame:adapters:root", "type": "cartesian2d" } }

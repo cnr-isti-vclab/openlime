@@ -1,13 +1,13 @@
 import { BoundingBox } from '../BoundingBox.js';
 import { SceneValidationError, lensControllerId } from './SceneSession.js';
 import {
-	adapterFor,
+	descriptorFor,
 	validateRendererOptions,
 	validatePreset,
 	resolveRendererSources,
 	buildSourceKey,
 	buildSourceRecord
-} from './adapters.js';
+} from './descriptors.js';
 
 const FIT_POLICIES = ['active', 'all', 'declared'];
 
@@ -190,24 +190,24 @@ class SceneProjection {
 		if (typeof this.target.emit === 'function') this.target.emit('update');
 	}
 
-	/** Resolve adapter, source key, visibility, and the layer options for one leaf. */
+	/** Resolve descriptor, source key, visibility, and the layer options for one leaf. */
 	planLeaf(node, zindex, diagnostics) {
 		const asset = this.session.assetByInstance.get(node.instanceId);
 		const spec = asset.nodes[node.nodeId];
 		const renderer = spec.renderer || {};
 		const path = '/nodes/' + node.nodeId + '/renderer';
-		const adapter = adapterFor(renderer.type);
-		if (!adapter) {
+		const descriptor = descriptorFor(renderer.type);
+		if (!descriptor) {
 			diagnostics.push({
 				severity: 'error',
 				code: 'RENDERER_UNKNOWN',
 				path: path + '/type',
-				message: `No adapter for renderer "${renderer.type}".`
+				message: `No descriptor for renderer "${renderer.type}".`
 			});
 			return null;
 		}
-		validateRendererOptions(adapter, renderer.options, path, diagnostics);
-		const binding = resolveRendererSources(adapter, renderer, asset.sources || {}, path, diagnostics);
+		validateRendererOptions(descriptor, renderer.options, path, diagnostics);
+		const binding = resolveRendererSources(descriptor, renderer, asset.sources || {}, path, diagnostics);
 		if (!binding || diagnostics.some(item => item.severity === 'error')) return null;
 
 		const resolveUrl = (source) => this.resolveUrl(source, asset);
@@ -219,18 +219,18 @@ class SceneProjection {
 				? { channels: binding.channels }
 				: { source: binding.source })
 		};
-		const key = buildSourceKey(adapter, ctx, binding);
-		const record = buildSourceRecord(adapter, ctx, binding);
+		const key = buildSourceKey(descriptor, ctx, binding);
+		const record = buildSourceRecord(descriptor, ctx, binding);
 		const similarity = this.canvasTransform(node);
 		const visible = this.session.effectiveEnabled(node.qualifiedId);
 		const preset = this.presetFor(node, null, diagnostics);
 		if (!preset) return null;
-		const fields = typeof adapter.buildLayerFields === 'function'
-			? adapter.buildLayerFields(ctx)
+		const fields = typeof descriptor.buildLayerFields === 'function'
+			? descriptor.buildLayerFields(ctx)
 			: {};
 		return {
 			node,
-			adapter,
+			descriptor,
 			key,
 			similarity,
 			visible,
@@ -240,7 +240,7 @@ class SceneProjection {
 			preset,
 			record,
 			options: {
-				type: adapter.layerType,
+				type: descriptor.layerType,
 				label: spec.label,
 				visible,
 				zindex,
@@ -254,11 +254,11 @@ class SceneProjection {
 	presetFor(node, override, diagnostics) {
 		const assetState = this.session.state.assets[node.instanceId];
 		const spec = this.session.assetByInstance.get(node.instanceId).nodes[node.nodeId];
-		const adapter = adapterFor(spec.renderer?.type);
+		const descriptor = descriptorFor(spec.renderer?.type);
 		const renderings = node.renderings || [];
 		const renderingId = override?.rendering || assetState?.layers?.[node.nodeId]?.rendering || node.defaultRendering;
 		const preset = renderings.find(item => item.id === renderingId);
-		if (!preset || !adapter) {
+		if (!preset || !descriptor) {
 			diagnostics.push({
 				severity: 'error',
 				code: 'PRESET_UNKNOWN',
@@ -267,12 +267,12 @@ class SceneProjection {
 			});
 			return null;
 		}
-		validatePreset(adapter, preset, '/nodes/' + node.nodeId + '/renderings/' + preset.id, diagnostics);
+		validatePreset(descriptor, preset, '/nodes/' + node.nodeId + '/renderings/' + preset.id, diagnostics);
 		const stateControls = assetState?.layers?.[node.nodeId]?.renderingState?.[preset.id]?.controls || {};
 		const slotControls = override?.controls || {};
 		return {
 			...preset,
-			shader: preset.shader || adapter.defaultShader,
+			shader: preset.shader || descriptor.defaultShader,
 			controls: { ...(preset.controls || {}), ...stateControls, ...slotControls }
 		};
 	}
@@ -409,7 +409,7 @@ class SceneProjection {
 			if (!host) continue;
 			const background = lens.background;
 			host.key = background.key;
-			host.adapter = background.adapter;
+			host.descriptor = background.descriptor;
 			host.similarity = background.similarity;
 			host.source = background.source;
 			host.record = background.record;
@@ -467,10 +467,10 @@ class SceneProjection {
 		} else {
 			layer.controls = { ...controls };
 		}
-		const adapter = item.adapter;
-		if (adapter) {
+		const descriptor = item.descriptor;
+		if (descriptor) {
 			for (const [name, value] of Object.entries(preset.parameters || {})) {
-				const method = adapter.parameters[name];
+				const method = descriptor.parameters[name];
 				if (method && typeof layer[method] === 'function') layer[method](value);
 				else if (method && typeof layer.shader?.[method] === 'function') layer.shader[method](value);
 			}

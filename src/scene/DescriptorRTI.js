@@ -1,7 +1,7 @@
-import { singleCtxFields } from './adapterFields.js';
+import { singleCtxFields } from './descriptorFields.js';
 
 /** `openlime:rti` → LayerRTI. `normals` changes the rasters, so it is part of the source key. */
-const rtiAdapter = {
+const rtiDescriptor = {
 	type: 'openlime:rti',
 	layerType: 'rti',
 	sourceBinding: 'single',
@@ -32,4 +32,4 @@ const rtiAdapter = {
 	}
 };
 
-export { rtiAdapter };
+export { rtiDescriptor };

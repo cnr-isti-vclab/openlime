@@ -1,10 +1,10 @@
-import { singleCtxFields } from './adapterFields.js';
+import { singleCtxFields } from './descriptorFields.js';
 
 /**
  * `openlime:sc` → LayerSC. Same single-uri package model as RTI (info.json entry).
  * Modes mirror ShaderSC; `normals` is intentionally not exposed.
  */
-const scAdapter = {
+const scDescriptor = {
 	type: 'openlime:sc',
 	layerType: 'sc',
 	sourceBinding: 'single',
@@ -39,4 +39,4 @@ const scAdapter = {
 	}
 };
 
-export { scAdapter };
+export { scDescriptor };

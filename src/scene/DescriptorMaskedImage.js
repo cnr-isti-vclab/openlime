@@ -1,4 +1,4 @@
-import { singleCtxFields } from './adapterFields.js';
+import { singleCtxFields } from './descriptorFields.js';
 
 /** Raster formats the masked-image sampler can declare. The layer still samples the red channel. */
 const FORMATS = ['float', 'vec3', 'vec4', 'uvec3', 'uvec4'];
@@ -7,7 +7,7 @@ const FORMATS = ['float', 'vec3', 'vec4', 'uvec3', 'uvec4'];
  * `openlime:maskedimage` → LayerMaskedImage. One scalar image.
  * Zero is the mask and is drawn red. The scale and the bilinear sample stay in the layer shader.
  */
-const maskedImageAdapter = {
+const maskedImageDescriptor = {
 	type: 'openlime:maskedimage',
 	layerType: 'maskedimage',
 	sourceBinding: 'single',
@@ -39,4 +39,4 @@ const maskedImageAdapter = {
 	}
 };
 
-export { maskedImageAdapter };
+export { maskedImageDescriptor };

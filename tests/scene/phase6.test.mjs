@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SceneSession, SceneValidationError } from '../../src/scene/SceneSession.js';
 import { SceneProjection } from '../../src/scene/SceneProjection.js';
-import { adapters } from '../../src/scene/adapters.js';
+import { descriptors } from '../../src/scene/descriptors.js';
 
 function scene(instances, overrides = {}) {
 	return {
@@ -28,8 +28,8 @@ function project(session, options = {}) {
 	return { target, created, projection };
 }
 
-/** Ephemeral channels adapter used only by these tests (not a real LayerBRDF). */
-const testChannelsAdapter = {
+/** Ephemeral channels descriptor used only by these tests (not a real LayerBRDF). */
+const testChannelsDescriptor = {
 	type: 'openlime:test-channels',
 	layerType: 'test-channels',
 	sourceBinding: 'channels',
@@ -88,12 +88,12 @@ function channelsAsset(overrides = {}) {
 }
 
 function withTestChannels(run) {
-	adapters.push(testChannelsAdapter);
+	descriptors.push(testChannelsDescriptor);
 	try {
 		return run();
 	} finally {
-		const index = adapters.indexOf(testChannelsAdapter);
-		if (index >= 0) adapters.splice(index, 1);
+		const index = descriptors.indexOf(testChannelsDescriptor);
+		if (index >= 0) descriptors.splice(index, 1);
 	}
 }
 
@@ -189,7 +189,7 @@ function scAsset(overrides = {}) {
 	};
 }
 
-test('SC adapter projects url, layout, and light presets', () => {
+test('SC descriptor projects url, layout, and light presets', () => {
 	const document = scAsset();
 	const session = SceneSession.open(scene([
 		{ id: 'only', asset: document.id, document, transform: { type: 'identity' } }
@@ -207,7 +207,7 @@ test('SC adapter projects url, layout, and light presets', () => {
 	assert.equal(target.layers['only/base'].mode, 'edge');
 });
 
-test('SC rejects modes the adapter does not offer', () => {
+test('SC rejects modes the descriptor does not offer', () => {
 	const document = scAsset();
 	document.nodes.base.renderings.push({ id: 'bogus', mode: 'relief' });
 	document.nodes.base.defaultRendering = 'bogus';
@@ -267,7 +267,7 @@ function neuralAsset(overrides = {}) {
 	};
 }
 
-test('Neural adapter projects url, layout, and optional tuning fields', () => {
+test('Neural descriptor projects url, layout, and optional tuning fields', () => {
 	const document = neuralAsset();
 	document.nodes.base.renderer.options = { convergenceSpeed: 1.1, maxTiles: 20 };
 	const session = SceneSession.open(scene([
@@ -359,7 +359,7 @@ function brdfAsset(overrides = {}) {
 	};
 }
 
-test('BRDF adapter projects channel urls, one layout, and shader options', () => {
+test('BRDF descriptor projects channel urls, one layout, and shader options', () => {
 	const document = brdfAsset();
 	document.nodes.mat.renderer.options = {
 		colorspaces: { kd: 'srgb', ks: 'linear' },
@@ -474,7 +474,7 @@ function hdrAsset(overrides = {}) {
 	};
 }
 
-test('HDR adapter projects url, layout, and the radiance loader', () => {
+test('HDR descriptor projects url, layout, and the radiance loader', () => {
 	const document = hdrAsset();
 	const session = SceneSession.open(scene([
 		{ id: 'only', asset: document.id, document, transform: { type: 'identity' } }
@@ -599,7 +599,7 @@ function multispectralAsset(overrides = {}) {
 	};
 }
 
-test('multispectral adapter projects the info url and the presets url', () => {
+test('multispectral descriptor projects the info url and the presets url', () => {
 	const document = multispectralAsset();
 	const session = SceneSession.open(scene([
 		{ id: 'only', asset: document.id, document, transform: { type: 'identity' } }
@@ -698,7 +698,7 @@ function maskedAsset(overrides = {}) {
 	};
 }
 
-test('masked image adapter projects the url and the scalar shader', () => {
+test('masked image descriptor projects the url and the scalar shader', () => {
 	const document = maskedAsset();
 	const session = SceneSession.open(scene([
 		{ id: 'only', asset: document.id, document, transform: { type: 'identity' } }

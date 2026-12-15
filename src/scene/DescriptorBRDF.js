@@ -1,4 +1,4 @@
-import { layoutOf } from './adapterFields.js';
+import { layoutOf } from './descriptorFields.js';
 
 /** Role order LayerBRDF walks when it builds rasters and samplers. */
 const CHANNEL_ORDER = ['kd', 'ks', 'normals', 'gloss'];
@@ -27,7 +27,7 @@ function reject(diagnostics, path, message) {
  * `kd` and `normals` are required. `ks` and `gloss` are optional.
  * Tuning options change the shader, not the tiles, so they stay out of the source key.
  */
-const brdfAdapter = {
+const brdfDescriptor = {
 	type: 'openlime:brdf',
 	layerType: 'brdf',
 	sourceBinding: 'channels',
@@ -105,4 +105,4 @@ const brdfAdapter = {
 	}
 };
 
-export { brdfAdapter };
+export { brdfDescriptor };

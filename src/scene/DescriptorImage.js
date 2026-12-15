@@ -1,7 +1,7 @@
-import { singleCtxFields } from './adapterFields.js';
+import { singleCtxFields } from './descriptorFields.js';
 
 /** `openlime:image` → LayerImage. No pixel-changing options and no shader modes. */
-const imageAdapter = {
+const imageDescriptor = {
 	type: 'openlime:image',
 	layerType: 'image',
 	sourceBinding: 'single',
@@ -19,4 +19,4 @@ const imageAdapter = {
 	}
 };
 
-export { imageAdapter };
+export { imageDescriptor };

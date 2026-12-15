@@ -1,4 +1,4 @@
-import { singleCtxFields } from './adapterFields.js';
+import { singleCtxFields } from './descriptorFields.js';
 
 /** Formats Raster16Bit can store. Radiance files are uploaded as rgba16f. */
 const FORMATS = [
@@ -13,7 +13,7 @@ const FORMATS = [
  * `loader: "radiance"` tells the factory to decode a Radiance .hdr file.
  * Tone-mapping values are preset controls, not constructor options.
  */
-const hdrAdapter = {
+const hdrDescriptor = {
 	type: 'openlime:hdr',
 	layerType: 'hdr',
 	sourceBinding: 'single',
@@ -74,4 +74,4 @@ const hdrAdapter = {
 	}
 };
 
-export { hdrAdapter };
+export { hdrDescriptor };

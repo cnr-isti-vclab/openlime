@@ -25,7 +25,7 @@ const lensControllers = {
  * Without sourceLayer this is a primary layer. derive() calls this function
  * again with that layer as sourceLayer, so the second context keeps the tiles
  * and owns a new shader for that layer type.
- * Adapter fields (url, layout, channels, normals, …) pass through as-is.
+ * Descriptor fields (url, layout, channels, normals, …) pass through as-is.
  * @param {Object} options
  * @returns {Layer}
  */
