@@ -167,7 +167,7 @@ test('re-enables a host-shared lens after the host RTI mode changes', () => {
 	assert.equal(target.layers['only/rti'].mode, 'light');
 });
 
-test('rejects a mode or parameter the adapter does not offer', () => {
+test('rejects a mode or parameter the descriptor does not offer', () => {
 	const asset = document();
 	asset.nodes.rti.renderings.push(rendering('relief', 'relief'));
 	asset.nodes.rti.defaultRendering = 'relief';

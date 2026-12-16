@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenLIME - SC viewer</title>
+    <link rel="stylesheet" href="../../css/skin.css">
+    <style>
+        :root {
+            color-scheme: dark;
+            font-family: system-ui, sans-serif;
+            background: #11151a;
+            color: #edf2f7;
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        body {
+            display: grid;
+            grid-template-rows: auto minmax(0, 1fr);
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+            min-height: 64px;
+            padding: 10px 18px;
+            border-bottom: 1px solid #34404d;
+            background: #1b222b;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 650;
+        }
+
+        header p {
+            margin: 3px 0 0;
+            color: #9eabb9;
+            font-size: 12px;
+        }
+
+        #navigation-controls {
+            display: flex;
+            flex-direction: row;
+            flex: 0 0 auto;
+            flex-wrap: nowrap;
+            gap: 6px;
+            padding: 8px;
+            border: 1px solid #465566;
+            border-radius: 10px;
+            background: #1b222be8;
+            box-shadow: 0 8px 24px #0008;
+        }
+
+        .openlime-draggable { width: max-content; }
+
+        button, select {
+            min-height: 36px;
+            padding: 7px 11px;
+            border: 1px solid #465566;
+            border-radius: 7px;
+            background: #27313c;
+            color: inherit;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        button:hover:not(:disabled), select:hover { background: #334151; }
+        button:focus-visible, select:focus-visible, input:focus-visible {
+            outline: 2px solid #67b7ff;
+            outline-offset: 2px;
+        }
+        button:disabled { cursor: default; opacity: 0.4; }
+        button.active {
+            border-color: #67b7ff;
+            background: #164d78;
+            color: white;
+        }
+
+        main {
+            min-height: 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .openlime {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+            background: #050607;
+        }
+
+        #fps-readout {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 30;
+            color: #9eabb9;
+            font-size: 12px;
+        }
+
+        #fps-readout::before {
+            content: "fps: ";
+        }
+
+        aside {
+            display: flex;
+            position: absolute;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 20;
+            width: 280px;
+            flex-direction: column;
+            justify-content: flex-end;
+            overflow: auto;
+            padding: 16px;
+            border-left: 1px solid #34404d;
+            background: #1b222b;
+            transition: transform 180ms ease;
+        }
+
+        main.sidebar-collapsed aside {
+            transform: translateX(100%);
+            pointer-events: none;
+        }
+
+        #sidebar-toggle {
+            position: absolute;
+            top: 50%;
+            right: 280px;
+            z-index: 25;
+            width: 28px;
+            min-height: 56px;
+            padding: 0;
+            border-radius: 8px 0 0 8px;
+            color: #dbe8f5;
+            font-size: 22px;
+            line-height: 1;
+            transform: translateY(-50%);
+            transition: right 180ms ease, background 160ms ease;
+        }
+
+        main.sidebar-collapsed #sidebar-toggle {
+            right: 0;
+            border-radius: 8px 0 0 8px;
+        }
+
+        fieldset {
+            flex: 0 0 auto;
+            margin: 0 0 18px;
+            padding: 12px;
+            border: 1px solid #3a4654;
+            border-radius: 9px;
+        }
+
+        aside > fieldset:last-child { margin-bottom: 0; }
+
+        legend {
+            padding: 0 6px;
+            color: #b8c5d3;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        #mode-select, #lens-field-select { width: 100%; }
+
+        .response-control {
+            display: grid;
+            gap: 7px;
+            margin-top: 12px;
+        }
+
+        .response-control:first-of-type { margin-top: 0; }
+
+        .response-control-label {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 10px;
+            color: #b8c5d3;
+            font-size: 12px;
+        }
+
+        .response-control output {
+            color: #ffd66d;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 11px;
+        }
+
+        .response-control input { width: 100%; accent-color: #67b7ff; }
+
+        .hint, #viewer-status {
+            color: #9eabb9;
+            font-size: 12px;
+            line-height: 1.45;
+        }
+
+        #viewer-status {
+            display: grid;
+            gap: 7px;
+            padding: 11px;
+            border: 1px solid #33404d;
+            border-radius: 8px;
+            background: linear-gradient(145deg, #16212b, #10171f);
+        }
+
+        .status-row {
+            display: grid;
+            grid-template-columns: 48px minmax(0, 1fr);
+            gap: 8px;
+            align-items: baseline;
+        }
+
+        .status-label {
+            color: #7f91a4;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+
+        .status-value {
+            min-width: 0;
+            overflow: hidden;
+            color: #e1eaf3;
+            font-weight: 600;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .status-light {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding-top: 7px;
+            border-top: 1px solid #ffffff16;
+        }
+
+        .status-light .status-value {
+            color: #ffd66d;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 11px;
+        }
+
+        #light-pad {
+            position: relative;
+            width: 150px;
+            aspect-ratio: 1;
+            margin: 4px auto 10px;
+            border: 1px solid #536273;
+            border-radius: 50%;
+            background: radial-gradient(circle at center, #354252 0, #18212b 70%);
+            touch-action: none;
+            cursor: crosshair;
+        }
+
+        #light-pad::before,
+        #light-pad::after {
+            content: "";
+            position: absolute;
+            background: #ffffff22;
+            pointer-events: none;
+        }
+
+        #light-pad::before { left: 50%; top: 8%; bottom: 8%; width: 1px; }
+        #light-pad::after { top: 50%; left: 8%; right: 8%; height: 1px; }
+
+        #light-dot {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 14px;
+            height: 14px;
+            border: 2px solid white;
+            border-radius: 50%;
+            background: #ffc928;
+            box-shadow: 0 0 12px #ffc928aa;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+
+        @media (max-width: 760px) {
+            body { overflow: auto; }
+            header { align-items: flex-start; flex-direction: column; }
+            .openlime-draggable { max-width: calc(100% - 24px); }
+            #navigation-controls { flex-wrap: wrap; }
+            main { min-height: min(65vh, 100%); }
+            aside { justify-content: flex-start; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div>
+            <h1>OpenLIME · SC viewer</h1>
+            <p>Relightable Images via Learned Sparse Representations.</p>
+        </div>
+        <nav id="navigation-controls" aria-label="Viewer controls">
+            <button type="button" data-action="home">Home</button>
+            <button type="button" data-action="light" aria-pressed="false">Light tool</button>
+            <button type="button" data-action="fullscreen" aria-pressed="false">Fullscreen</button>
+            <button type="button" data-action="snapshot">Snapshot</button>
+        </nav>
+    </header>
+
+    <main>
+        <div class="openlime" aria-label="SC viewer"></div>
+        <div id="fps-readout">–</div>
+        <button id="sidebar-toggle" type="button" aria-controls="viewer-sidebar"
+                aria-expanded="true" aria-label="Hide settings panel">›</button>
+
+        <aside id="viewer-sidebar" aria-label="External viewer settings">
+            <fieldset>
+                <legend>State</legend>
+                <div id="viewer-status" aria-live="polite">
+                    <div class="status-row"><span class="status-label">Layer</span><span id="status-layer" class="status-value">Loading…</span></div>
+                    <div class="status-row"><span class="status-label">Mode</span><span id="status-mode" class="status-value">—</span></div>
+                    <div class="status-row"><span class="status-label">Lens</span><span id="status-lens" class="status-value">Loading…</span></div>
+                    <div class="status-row"><span class="status-label">Tool</span><span id="status-tool" class="status-value">—</span></div>
+                    <div class="status-light"><span class="status-label">Light</span><span id="status-light" class="status-value">x 0.00 · y 0.00</span></div>
+                </div>
+            </fieldset>
+
+            <fieldset>
+                <legend>SC mode</legend>
+                <select id="mode-select" aria-label="SC rendering mode"></select>
+            </fieldset>
+
+            <fieldset>
+                <legend>Light direction</legend>
+                <div id="light-pad" role="slider" tabindex="0"
+                     aria-label="Light direction" aria-valuetext="center">
+                    <span id="light-dot"></span>
+                </div>
+            </fieldset>
+
+            <fieldset>
+                <legend>Lens field</legend>
+                <select id="lens-field-select" aria-label="SC lens field" disabled>
+                    <option value="0">Average (avg)</option>
+                    <option value="1">Photometric edges</option>
+                    <option value="2">Response transfer</option>
+                    <option value="3">Response transfer intensity</option>
+                </select>
+            </fieldset>
+
+            <fieldset>
+                <legend>Response transfer</legend>
+                <label class="response-control" for="response-sharpness">
+                    <span class="response-control-label"><span>Sharpness</span><output id="response-sharpness-value">0.90</output></span>
+                    <input id="response-sharpness" type="range" min="-1" max="1" step="0.01" value="0.9">
+                </label>
+                <label class="response-control" for="response-directional-gain">
+                    <span class="response-control-label"><span>Directional gain</span><output id="response-directional-gain-value">1.50</output></span>
+                    <input id="response-directional-gain" type="range" min="0" max="3" step="0.05" value="1.5">
+                </label>
+            </fieldset>
+
+        </aside>
+    </main>
+
+
+    <script src="../../js/openlime.js"></script>
+    <script>
+        const viewer = new OpenLIME.Viewer('.openlime', {
+            background: 'black',
+            canvas: { preserveDrawingBuffer: true }
+        });
+        const fpsReadout = document.querySelector('#fps-readout');
+
+        let lastDraw = performance.now();
+        let frameTimes = [];
+        let lastShown = lastDraw;
+        viewer.addEvent('draw', () => {
+            const now = performance.now();
+            const dt = now - lastDraw;
+            lastDraw = now;
+            // A pause between interactions is not a slow frame.
+            if (dt > 100) {
+                frameTimes = [];
+                return;
+            }
+            frameTimes.push(dt);
+            if (now - lastShown < 250) return;
+            lastShown = now;
+            const mean = frameTimes.reduce((sum, value) => sum + value, 0) / frameTimes.length;
+            //fpsReadout.textContent = (1000 / mean).toFixed(0);
+            fpsReadout.textContent = viewer.canvas.fps.toFixed(0);
+            frameTimes = [];
+        });
+
+        const scLayer = new OpenLIME.LayerSC({
+            label: 'Christ in Pity',
+            layout: 'image',
+            url: '../../assets/ChristInPity/sc/info.json'
+        });
+        viewer.addLayer('christ-in-pity', scLayer);
+
+        const tools = new OpenLIME.ViewerTools(viewer, {
+            features: OpenLIME.basicViewerFeatures({
+                layers: { visibilityMode: 'exclusive' },
+                snapshot: true
+            })
+        });
+
+        // Draggable moves the toolbar into the viewer and constrains it to the
+        // image area, initially beside the right-hand settings sidebar.
+        const draggableToolbar = new OpenLIME.Draggable(
+            document.querySelector('#navigation-controls'),
+            document.querySelector('.openlime'),
+            {
+                bottom: 18,
+                right: 298,
+                handleSize: 14,
+                handleGap: 8,
+                handleColor: '#67b7ffcc',
+                zindex: 30
+            }
+        );
+
+        const layout = document.querySelector('main');
+        const sidebarToggle = document.querySelector('#sidebar-toggle');
+        const sidebar = document.querySelector('#viewer-sidebar');
+        const setSidebarCollapsed = collapsed => {
+            layout.classList.toggle('sidebar-collapsed', collapsed);
+            sidebar.setAttribute('aria-hidden', String(collapsed));
+            sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
+            sidebarToggle.setAttribute('aria-label', collapsed ? 'Show settings panel' : 'Hide settings panel');
+            sidebarToggle.textContent = collapsed ? '‹' : '›';
+        };
+        sidebarToggle.addEventListener('click', () => {
+            setSidebarCollapsed(!layout.classList.contains('sidebar-collapsed'));
+        });
+
+        // Plain application buttons execute registered actions. They do not
+        // know anything about OpenLIME controllers or internal DOM elements.
+        document.querySelectorAll('[data-action]').forEach(button => {
+            button.addEventListener('click', event => {
+                tools.execute(button.dataset.action, event);
+            });
+        });
+
+        function syncActionControl(action) {
+            const button = document.querySelector(`[data-action="${action.id}"]`);
+            if (!button) return;
+            button.disabled = !action.enabled;
+            button.classList.toggle('active', !!action.active);
+            if (button.hasAttribute('aria-pressed'))
+                button.setAttribute('aria-pressed', String(!!action.active));
+        }
+
+        tools.actions.list().forEach(syncActionControl);
+        tools.actions.addEvent('change', action => {
+            syncActionControl(action);
+            if (action.metadata?.layerId) syncLayerControls();
+        });
+
+        const modeSelect = document.querySelector('#mode-select');
+        const lensFieldSelect = document.querySelector('#lens-field-select');
+        const responseSharpnessInput = document.querySelector('#response-sharpness');
+        const responseSharpnessValue = document.querySelector('#response-sharpness-value');
+        const responseDirectionalGainInput = document.querySelector('#response-directional-gain');
+        const responseDirectionalGainValue = document.querySelector('#response-directional-gain-value');
+        let lensLayer = null;
+        let controllerLens = null;
+        let responseTransferLensLayers = [];
+
+        function updateResponseTransferUniforms() {
+            const shader = scLayer.shader;
+            if (!shader.uniforms.response_sharpness || !shader.uniforms.response_directional_gain) return;
+            const sharpness = Number(responseSharpnessInput.value);
+            const directionalGain = Number(responseDirectionalGainInput.value);
+            shader.setResponseSharpness(sharpness);
+            shader.setResponseDirectionalGain(directionalGain);
+            responseTransferLensLayers.forEach(layer => {
+                layer.shader.setResponseSharpness(sharpness);
+                layer.shader.setResponseDirectionalGain(directionalGain);
+            });
+            responseSharpnessValue.textContent = sharpness.toFixed(2);
+            responseDirectionalGainValue.textContent = directionalGain.toFixed(2);
+            viewer.redraw();
+        }
+
+        responseSharpnessInput.addEventListener('input', updateResponseTransferUniforms);
+        responseDirectionalGainInput.addEventListener('input', updateResponseTransferUniforms);
+
+        modeSelect.addEventListener('change', () => {
+            const layer = activeLayer();
+            if (!layer) return;
+            layer.setMode(modeSelect.value);
+            viewer.redraw();
+            updateStatus();
+        });
+
+        function activeLayer() {
+            return Object.values(viewer.canvas.layers).find(layer => layer.visible && !layer.overlay) || null;
+        }
+
+        function syncLayerControls() {
+            const layer = activeLayer();
+            if (!layer) return;
+
+            const lensOnlyModes = new Set([
+                'dictionary-response-transfer',
+                'dictionary-response-transfer-intensity'
+            ]);
+            const modes = layer.getModes().filter(mode => mode !== 'debug' && !lensOnlyModes.has(mode));
+            const currentMode = layer.getMode();
+            modeSelect.replaceChildren(...modes.map(mode => {
+                const option = document.createElement('option');
+                option.value = mode;
+                option.textContent = mode;
+                option.selected = mode === currentMode;
+                return option;
+            }));
+            updateStatus();
+        }
+
+        // The lens layers share the SC texture and tile resources with the
+        // base layer, but use independent shaders for the diagnostic fields.
+        scLayer.addEvent('config_ready', () => {
+            updateResponseTransferUniforms();
+            const lensFields = [
+                { label: 'Average (avg)', mode: 'avg' },
+                { label: 'Photometric edges', mode: 'edge' },
+                { label: 'Response transfer', mode: 'dictionary-response-transfer' },
+                { label: 'Response transfer intensity', mode: 'dictionary-response-transfer-intensity' }
+            ].map(({ label, mode }) => {
+                const layer = new OpenLIME.LayerSC({
+                    label,
+                    sourceLayer: scLayer,
+                    visible: false
+                });
+                layer.setMode(mode);
+                return layer;
+            });
+
+            // Register the diagnostic layers with the canvas so they receive
+            // its WebGL context. They remain hidden and are rendered only by
+            // the lens framebuffer.
+            viewer.addLayer('sc-lens-avg', lensFields[0]);
+            viewer.addLayer('sc-lens-edge', lensFields[1]);
+            viewer.addLayer('sc-lens-response-transfer', lensFields[2]);
+            viewer.addLayer('sc-lens-response-transfer-intensity', lensFields[3]);
+            responseTransferLensLayers = lensFields.slice(2);
+            updateResponseTransferUniforms();
+
+            lensLayer = new OpenLIME.LayerLens({
+                layers: lensFields,
+                camera: viewer.camera,
+                radius: 180,
+                borderEnable: true,
+                borderColor: [1, 0.79, 0.16, 1],
+                borderWidth: 5,
+                visible: true,
+                zindex: 10
+            });
+            viewer.addLayer('sc-lens', lensLayer);
+
+            controllerLens = new OpenLIME.ControllerFocusContext({
+                lensLayer,
+                camera: viewer.camera,
+                canvas: viewer.canvas
+            });
+            viewer.pointerManager.onEvent(controllerLens);
+            lensLayer.controllers.push(controllerLens);
+
+            lensFieldSelect.disabled = false;
+            lensFieldSelect.value = '0';
+            viewer.redraw();
+            updateStatus();
+        });
+
+        lensFieldSelect.addEventListener('change', () => {
+            if (!lensLayer) return;
+            lensLayer.setActiveLayer(Number(lensFieldSelect.value));
+            viewer.redraw();
+            updateStatus();
+        });
+
+        // This custom light pad directly drives the public layer API. It is an
+        // example of a domain-specific control that does not need an OpenLIME view.
+        const lightPad = document.querySelector('#light-pad');
+        const lightDot = document.querySelector('#light-dot');
+        const lightApi = tools.getFeature('light');
+
+        function renderLightDirection(light) {
+            lightDot.style.left = `${(light.x + 1) * 50}%`;
+            lightDot.style.top = `${(1 - light.y) * 50}%`;
+            lightPad.setAttribute(
+                'aria-valuetext',
+                `x ${light.x.toFixed(2)}, y ${light.y.toFixed(2)}`
+            );
+            updateStatus(light);
+        }
+
+		lightApi.addEvent('change', renderLightDirection);
+
+		function setLightFromClient(clientX, clientY) {
+            const rect = lightPad.getBoundingClientRect();
+            let x = 2 * (clientX - rect.left) / rect.width - 1;
+            let y = 1 - 2 * (clientY - rect.top) / rect.height;
+            const length = Math.hypot(x, y);
+            if (length > 1) { x /= length; y /= length; }
+
+            lightApi.setDirection(x, y, 0, 'external-pad');
+        }
+
+        lightPad.addEventListener('pointerdown', event => {
+            lightPad.setPointerCapture(event.pointerId);
+            setLightFromClient(event.clientX, event.clientY);
+        });
+        lightPad.addEventListener('pointermove', event => {
+            if (lightPad.hasPointerCapture(event.pointerId))
+                setLightFromClient(event.clientX, event.clientY);
+        });
+        lightPad.addEventListener('keydown', event => {
+            const step = event.shiftKey ? 0.1 : 0.03;
+            const rect = lightPad.getBoundingClientRect();
+            const dotRect = lightDot.getBoundingClientRect();
+            let x = dotRect.left + dotRect.width / 2;
+            let y = dotRect.top + dotRect.height / 2;
+            if (event.key === 'ArrowLeft') x -= rect.width * step / 2;
+            else if (event.key === 'ArrowRight') x += rect.width * step / 2;
+            else if (event.key === 'ArrowUp') y -= rect.height * step / 2;
+            else if (event.key === 'ArrowDown') y += rect.height * step / 2;
+            else return;
+            event.preventDefault();
+            setLightFromClient(x, y);
+        });
+
+        let lastLight = { x: 0, y: 0 };
+        const status = {
+            layer: document.querySelector('#status-layer'),
+            mode: document.querySelector('#status-mode'),
+            lens: document.querySelector('#status-lens'),
+            tool: document.querySelector('#status-tool'),
+            light: document.querySelector('#status-light')
+        };
+
+        function updateStatus(light = lastLight) {
+            lastLight = light;
+            const layer = activeLayer();
+            const activeTool = tools.interactions.activeInGroup('primary-pointer-tool') || 'none';
+            const lensField = lensLayer
+                ? lensLayer.layers[lensLayer.getActiveLayer()].label
+                : 'loading';
+            status.layer.textContent = layer?.label || 'none';
+            status.mode.textContent = layer?.getMode?.() || 'n/a';
+            status.lens.textContent = lensField;
+            status.tool.textContent = activeTool;
+            status.light.textContent = `x ${light.x.toFixed(2)} · y ${light.y.toFixed(2)}`;
+        }
+
+        tools.interactions.addEvent('change', () => updateStatus());
+        renderLightDirection(lightApi.direction);
+
+        // Select the SC layer explicitly before synchronising its diagnostics.
+        tools.execute('layer:christ-in-pity');
+        syncLayerControls();
+
+        window.addEventListener('beforeunload', () => {
+            lightApi.removeEvent('change', renderLightDirection);
+            if (controllerLens) viewer.pointerManager.offEvent(controllerLens);
+            tools.destroy();
+        }, { once: true });
+    </script>
+</body>
+</html>

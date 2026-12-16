@@ -134,6 +134,17 @@ async function loadUIBasic() {
     './Signals': { addSignals },
     './Minimap': { Minimap: class {} },
     './LayerSvgAnnotation': { LayerSvgAnnotation: class {} },
+    './ViewerTools.js': { ViewerTools: class {} },
+    './ToolbarView.js': { ToolbarView: class {} },
+    './ViewerToolsFeatures.js': {
+      navigationTools() { return {}; },
+      fullscreenTool() { return {}; },
+      snapshotTool() { return {}; },
+      layerTools() { return {}; },
+      lightTool() { return {}; },
+      rulerTool() { return {}; },
+      annotationTools() { return {}; },
+    },
   };
   await mod.link(specifier => new vm.SyntheticModule(Object.keys(mocks[specifier]), function () {
     for (const [name, value] of Object.entries(mocks[specifier])) this.setExport(name, value);

@@ -1,6 +1,13 @@
 import { BoundingBox } from '../BoundingBox.js';
 import { SceneValidationError, lensControllerId } from './SceneSession.js';
-import { adapterFor, validateRendererOptions, validatePreset } from './adapters.js';
+import {
+	descriptorFor,
+	validateRendererOptions,
+	validatePreset,
+	resolveRendererSources,
+	buildSourceKey,
+	buildSourceRecord
+} from './descriptors.js';
 
 const FIT_POLICIES = ['active', 'all', 'declared'];
 
@@ -183,68 +190,62 @@ class SceneProjection {
 		if (typeof this.target.emit === 'function') this.target.emit('update');
 	}
 
-	/** Resolve adapter, source key, visibility, and the layer options for one leaf. */
+	/** Resolve descriptor, source key, visibility, and the layer options for one leaf. */
 	planLeaf(node, zindex, diagnostics) {
 		const asset = this.session.assetByInstance.get(node.instanceId);
 		const spec = asset.nodes[node.nodeId];
 		const renderer = spec.renderer || {};
 		const path = '/nodes/' + node.nodeId + '/renderer';
-		const adapter = adapterFor(renderer.type);
-		if (!adapter) {
+		const descriptor = descriptorFor(renderer.type);
+		if (!descriptor) {
 			diagnostics.push({
 				severity: 'error',
 				code: 'RENDERER_UNKNOWN',
 				path: path + '/type',
-				message: `No adapter for renderer "${renderer.type}".`
+				message: `No descriptor for renderer "${renderer.type}".`
 			});
 			return null;
 		}
-		validateRendererOptions(adapter, renderer.options, path, diagnostics);
-		const source = asset.sources?.[renderer.source];
-		if (!source || !source.uri) {
-			diagnostics.push({
-				severity: 'error',
-				code: 'MISSING_SOURCE',
-				path: path + '/source',
-				message: `Layer "${node.nodeId}" needs a source with a uri.`
-			});
-			return null;
-		}
-		if (diagnostics.some(item => item.severity === 'error')) return null;
+		validateRendererOptions(descriptor, renderer.options, path, diagnostics);
+		const binding = resolveRendererSources(descriptor, renderer, asset.sources || {}, path, diagnostics);
+		if (!binding || diagnostics.some(item => item.severity === 'error')) return null;
 
-		const pixelOptions = adapter.pixelOptions(renderer.options || {});
-		const uri = this.resolveUrl(source, asset);
-		const layout = source.layout?.type || source.layout || 'image';
-		const key = JSON.stringify({
-			type: adapter.type,
-			uri,
-			revision: source.revision || '',
-			layout,
-			options: pixelOptions
-		});
+		const resolveUrl = (source) => this.resolveUrl(source, asset);
+		const ctx = {
+			asset,
+			renderer,
+			resolveUrl,
+			...(binding.kind === 'channels'
+				? { channels: binding.channels }
+				: { source: binding.source })
+		};
+		const key = buildSourceKey(descriptor, ctx, binding);
+		const record = buildSourceRecord(descriptor, ctx, binding);
 		const similarity = this.canvasTransform(node);
 		const visible = this.session.effectiveEnabled(node.qualifiedId);
 		const preset = this.presetFor(node, null, diagnostics);
 		if (!preset) return null;
+		const fields = typeof descriptor.buildLayerFields === 'function'
+			? descriptor.buildLayerFields(ctx)
+			: {};
 		return {
 			node,
-			adapter,
+			descriptor,
 			key,
 			similarity,
 			visible,
 			zindex,
-			source,
+			source: binding.kind === 'single' ? binding.source : null,
+			channels: binding.kind === 'channels' ? binding.channels : null,
 			preset,
-			record: { type: adapter.type, uri, revision: source.revision || '', layout, options: pixelOptions },
+			record,
 			options: {
-				type: adapter.layerType,
-				url: uri,
-				layout,
+				type: descriptor.layerType,
 				label: spec.label,
 				visible,
 				zindex,
-				normals: pixelOptions.normals,
-				transform: { x: similarity.x, y: similarity.y, a: similarity.a, z: similarity.z }
+				transform: { x: similarity.x, y: similarity.y, a: similarity.a, z: similarity.z },
+				...fields
 			}
 		};
 	}
@@ -253,11 +254,11 @@ class SceneProjection {
 	presetFor(node, override, diagnostics) {
 		const assetState = this.session.state.assets[node.instanceId];
 		const spec = this.session.assetByInstance.get(node.instanceId).nodes[node.nodeId];
-		const adapter = adapterFor(spec.renderer?.type);
+		const descriptor = descriptorFor(spec.renderer?.type);
 		const renderings = node.renderings || [];
 		const renderingId = override?.rendering || assetState?.layers?.[node.nodeId]?.rendering || node.defaultRendering;
 		const preset = renderings.find(item => item.id === renderingId);
-		if (!preset || !adapter) {
+		if (!preset || !descriptor) {
 			diagnostics.push({
 				severity: 'error',
 				code: 'PRESET_UNKNOWN',
@@ -266,12 +267,12 @@ class SceneProjection {
 			});
 			return null;
 		}
-		validatePreset(adapter, preset, '/nodes/' + node.nodeId + '/renderings/' + preset.id, diagnostics);
+		validatePreset(descriptor, preset, '/nodes/' + node.nodeId + '/renderings/' + preset.id, diagnostics);
 		const stateControls = assetState?.layers?.[node.nodeId]?.renderingState?.[preset.id]?.controls || {};
 		const slotControls = override?.controls || {};
 		return {
 			...preset,
-			shader: preset.shader || adapter.defaultShader,
+			shader: preset.shader || descriptor.defaultShader,
 			controls: { ...(preset.controls || {}), ...stateControls, ...slotControls }
 		};
 	}
@@ -408,7 +409,7 @@ class SceneProjection {
 			if (!host) continue;
 			const background = lens.background;
 			host.key = background.key;
-			host.adapter = background.adapter;
+			host.descriptor = background.descriptor;
 			host.similarity = background.similarity;
 			host.source = background.source;
 			host.record = background.record;
@@ -466,10 +467,10 @@ class SceneProjection {
 		} else {
 			layer.controls = { ...controls };
 		}
-		const adapter = item.adapter;
-		if (adapter) {
+		const descriptor = item.descriptor;
+		if (descriptor) {
 			for (const [name, value] of Object.entries(preset.parameters || {})) {
-				const method = adapter.parameters[name];
+				const method = descriptor.parameters[name];
 				if (method && typeof layer[method] === 'function') layer[method](value);
 				else if (method && typeof layer.shader?.[method] === 'function') layer.shader[method](value);
 			}
@@ -645,12 +646,23 @@ class SceneProjection {
 		else delete this.target.layers[id];
 	}
 
+	/** Single source, or the first channel source when binding is multi-channel. */
+	boundsSource(item) {
+		if (item?.source) return item.source;
+		if (item?.channels) {
+			for (const source of Object.values(item.channels)) {
+				if (source) return source;
+			}
+		}
+		return null;
+	}
+
 	localBounds(layer, source) {
 		if (this.getLocalBounds) return finiteBox(this.getLocalBounds(layer, source));
 		if (layer && Number.isFinite(layer.width) && layer.width > 0 && Number.isFinite(layer.height) && layer.height > 0) {
 			return centerBox(layer.width, layer.height);
 		}
-		return finiteBox(source.bounds);
+		return finiteBox(source?.bounds);
 	}
 
 	/** Bounds for `active` leaves, every leaf (`all`), or the declared scene extent. */
@@ -662,7 +674,7 @@ class SceneProjection {
 			if (!item) continue;
 			if (policy === 'active' && !item.visible) continue;
 			const layer = this.byNode.get(item.node.qualifiedId)?.layer;
-			const local = this.localBounds(layer, item.source);
+			const local = this.localBounds(layer, this.boundsSource(item));
 			if (!local) continue;
 			for (const corner of [
 				[local.xLow, local.yLow],
@@ -686,7 +698,7 @@ class SceneProjection {
 		for (const item of planned) {
 			if (!item) continue;
 			if (policy === 'active' && !item.visible) continue;
-			if (this.localBounds(this.byNode.get(item.node.qualifiedId)?.layer, item.source)) {
+			if (this.localBounds(this.byNode.get(item.node.qualifiedId)?.layer, this.boundsSource(item))) {
 				minScale = Math.min(minScale, item.similarity.z);
 			}
 		}

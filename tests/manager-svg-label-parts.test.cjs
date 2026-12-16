@@ -52,6 +52,7 @@ async function loadManager() {
     './LayerSvgAnnotation.js': { LayerSvgAnnotation: class {} },
     './CoordinateSystem.js': { CoordinateSystem: class {} },
     './BoundingBox.js': { BoundingBox: class {} },
+    './Transform.js': { Transform: class {} },
     './Util.js': { Util: { createSVGElement } },
     './Signals.js': { addSignals() {} },
     './Simplify.js': { ramerDouglasPeucker() {}, smooth() {}, relaxDenseZigZagPoints() {} },
