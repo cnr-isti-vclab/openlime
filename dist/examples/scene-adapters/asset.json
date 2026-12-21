@@ -20,12 +20,6 @@
       "layout": { "type": "deepzoom" },
       "bounds": { "width": 402, "height": 395 }
     },
-    "neural": {
-      "id": "urn:example:source:adapters:neural",
-      "uri": "../../assets/ChristInPity/nrti/info.json",
-      "layout": { "type": "image" },
-      "bounds": { "width": 3427, "height": 4117 }
-    },
     "hdr": {
       "id": "urn:example:source:adapters:hdr",
       "uri": "../../assets/hdr/memorial/memorial.hdr",
@@ -79,7 +73,7 @@
       "type": "group",
       "label": "Descriptors",
       "activation": { "mode": "stack" },
-      "children": ["image", "mask", "rti", "sc", "hdr", "ms", "brdf", "neural"],
+      "children": ["image", "mask", "rti", "sc", "hdr", "ms", "brdf"],
       "spatial": { "space": { "id": "urn:example:frame:adapters:root", "type": "cartesian2d" } }
     },
     "image": {
@@ -155,16 +149,6 @@
       "renderings": [{ "id": "scalar", "label": "Scalar", "shader": "scalarimage" }],
       "defaultRendering": "scalar",
       "spatial": { "toParent": { "type": "similarity2d", "translation": [-3664, 0], "scale": 2.4096 } }
-    },
-    "neural": {
-      "type": "layer",
-      "label": "Neural",
-      "renderer": { "type": "openlime:neural", "source": "neural" },
-      "renderings": [
-        { "id": "relight", "label": "Relight", "shader": "neural", "controls": { "light": [0.25, 0.2] }, "exposeControls": ["light"] }
-      ],
-      "defaultRendering": "relight",
-      "spatial": { "toParent": { "type": "similarity2d", "translation": [6084, 0], "scale": 0.3401 } }
     },
     "brdf": {
       "type": "layer",

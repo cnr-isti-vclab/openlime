@@ -406,11 +406,10 @@
         });
 
         const scLayer = new OpenLIME.LayerSC({
-            label: 'Christ in Pity',
             layout: 'image',
-            url: '../../assets/ChristInPity/sc/info.json'
+            url: '../../assets/rsc/item1/info.json'
         });
-        viewer.addLayer('christ-in-pity', scLayer);
+        viewer.addLayer('sc-layer', scLayer);
 
         const tools = new OpenLIME.ViewerTools(viewer, {
             features: OpenLIME.basicViewerFeatures({
@@ -672,7 +671,7 @@
         renderLightDirection(lightApi.direction);
 
         // Select the SC layer explicitly before synchronising its diagnostics.
-        tools.execute('layer:christ-in-pity');
+        tools.execute('layer:select', { layerId: 'sc-layer' });
         syncLayerControls();
 
         window.addEventListener('beforeunload', () => {
