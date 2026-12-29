@@ -294,7 +294,7 @@ class Viewer {
 		let done = this.canvas.draw(time);
 		if (!done)
 			this.redraw();
-		this.emit('draw');
+		this.emit('draw', time);
 	}
 
 	/**
