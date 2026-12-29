@@ -69,7 +69,7 @@ class Ruler extends Units {
 			this.svgGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
 			this.svg.append(this.svgGroup);
 			this.overlay.appendChild(this.svg);
-			this.viewer.addEvent('draw', () => this.update());
+			this.viewer.addEvent('draw', time => this.update(time));
 			this.update();
 		}
 	}
@@ -113,16 +113,14 @@ class Ruler extends Units {
 	 * Handles camera transformations and viewport changes.
 	 * @private
 	 */
-	update() {
+	update(time = performance.now()) {
 		if (!this.history.length)
 			return;
-		//if not enabled skip
-		let t = this.camera.getGlCurrentTransform(performance.now());
+		const t = CoordinateSystem.reflectY(this.camera.getGlCurrentTransform(time));
 		let viewport = this.camera.glViewport();
 		this.svg.setAttribute('viewBox', `${-viewport.w / 2} ${-viewport.h / 2} ${viewport.w} ${viewport.h}`);
-		let c = { x: 0, y: 0 }; //this.boundingBox().corner(0);
 		this.svgGroup.setAttribute("transform",
-			`translate(${t.x} ${t.y}) rotate(${-t.a} 0 0) scale(${t.z} ${t.z}) translate(${c.x} ${c.y})`);
+			`translate(${t.x} ${t.y}) rotate(${-t.a}) scale(${t.z})`);
 
 		for (let m of this.history)
 			this.updateMeasure(m, t);
@@ -139,6 +137,13 @@ class Ruler extends Units {
 		let m = Util.createSVGElement("path");
 		this.svgGroup.appendChild(m);
 		return m;
+	}
+
+	// Store measurements in SVG coordinates (y down), keeping labels upright.
+	measurementPoint(e) {
+		const { x, y } = CoordinateSystem.fromCanvasHtmlToScene(
+			{ x: e.offsetX, y: e.offsetY }, this.camera, false);
+		return { x, y: -y };
 	}
 
 	/**
@@ -253,10 +258,7 @@ class Ruler extends Units {
 		if (!this.enabled)
 			return false;
 
-		//let transform = this.camera.getCurrentTransform(performance.now())
-		//let { x, y } = this.camera.mapToScene(e.layerX, e.layerY, transform);
-		const { x, y } = CoordinateSystem.fromViewportToScene({ x: e.layerX, y: e.layerY }, this.camera, false);
-
+		const { x, y } = this.measurementPoint(e);
 
 		if (!this.measure) {
 			this.measure = this.createMeasure(x, y);
@@ -281,9 +283,7 @@ class Ruler extends Units {
 		if (!this.enabled || !this.measure)
 			return false;
 
-		//let transform = this.camera.getCurrentTransform(performance.now())
-		//let { x, y } = this.camera.mapToScene(e.layerX, e.layerY, transform);
-		const { x, y } = CoordinateSystem.fromViewportToScene({ x: e.layerX, y: e.layerY }, this.camera, false);
+		const { x, y } = this.measurementPoint(e);
 
 		this.measure.x2 = x;
 		this.measure.y2 = y;
